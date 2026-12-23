@@ -23,12 +23,13 @@ NEUTRAL_ANTENNAS_RAD = np.array([-0.1745, 0.1745])
 
 @dataclass(frozen=True)
 class Turn:
-    """A turn of one axis toward an angle, easing out along a min-jerk curve.
+    """A turn of one axis (yaw or pitch) toward an angle, along a smooth curve.
 
-    From a standstill it eases in too: the SDK's min-jerk curve. A turn can
-    also start already moving, at from_speed_rad_s, when a new target comes
+    From a standstill, it is the SDK's min-jerk curve: it starts gently,
+    speeds up, and slows down to arrive still. A turn can also start while the
+    head is already moving (from_speed_rad_s), when a new target comes
     mid-turn: it then bends toward the new target instead of stopping first,
-    and still arrives still. One fifth-degree polynomial covers both.
+    and still arrives still. One fifth-degree polynomial covers both cases.
 
     Attributes:
         from_rad: Where the turn starts: left of the front for a yaw, below level for a pitch.
@@ -113,11 +114,12 @@ class HeadTrajectory:
 
 
 class BodyTrajectory:
-    """Where the body faces at each moment. It is never ordered: it follows the head.
+    """Where the body faces at each moment. Nobody orders it: it follows the head.
 
-    When the head's target is beyond the dead zone from the body, the body
-    starts turning there, more slowly than the head, so the head leads; a
-    glance turns the head alone. The body only turns: it never tilts.
+    When the head's target is more than body_follows_beyond_deg away from the
+    body, the body starts turning there too, more slowly than the head, so the head
+    leads. A small glance turns the head alone. The body only turns left and
+    right: it never tilts.
     """
 
     def __init__(self, settings: SettingsStore) -> None:
@@ -126,12 +128,12 @@ class BodyTrajectory:
         self._yaw_turn = _still()
 
     def follow_head(self, head_trajectory: HeadTrajectory, now: float) -> None:
-        """Start turning where the head goes, if it goes beyond the dead zone."""
+        """Start turning where the head goes, if that is more than body_follows_beyond_deg away."""
         settings = self._settings.get()
         head_target_world_rad = head_trajectory.target_yaw_world_rad()
         head_target_from_body_rad = head_target_world_rad - self.yaw_world_rad_at(now)
         beyond_dead_zone = abs(head_target_from_body_rad) > np.deg2rad(
-            settings.body_follow_dead_zone_deg
+            settings.body_follows_beyond_deg
         )
         if beyond_dead_zone and self._yaw_turn.to_rad != head_target_world_rad:
             self._yaw_turn = Turn(
@@ -163,7 +165,10 @@ class RobotCommand:
 
 
 class Motion:
-    """Turns each LookAt into trajectories, and reads one command per tick. Never sends."""
+    """Turns each LookAt into head and body trajectories, and reads one command per tick.
+
+    It never talks to the robot: the control loop sends what it returns.
+    """
 
     def __init__(self, settings: SettingsStore) -> None:
         """Start looking straight ahead, the body facing the front."""

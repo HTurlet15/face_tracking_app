@@ -1,6 +1,8 @@
+from dataclasses import fields
+
 import pytest
 
-from face_tracking_app.settings import SettingsStore, TrackingSettings
+from face_tracking_app.settings import HELP, LIMITS, SettingsStore, TrackingSettings
 
 
 def test_it_starts_from_the_defaults():
@@ -19,9 +21,9 @@ def test_a_change_builds_new_settings_and_leaves_the_old_ones_alone():
 
 
 def test_a_whole_number_setting_stays_whole():
-    assert SettingsStore().update({"crop_px": 128.0}).crop_px == 128
+    assert SettingsStore().update({"crop_target_width_px": 128.0}).crop_target_width_px == 128
     with pytest.raises(ValueError, match="whole"):
-        SettingsStore().update({"crop_px": 128.5})
+        SettingsStore().update({"crop_target_width_px": 128.5})
 
 
 @pytest.mark.parametrize(
@@ -33,8 +35,8 @@ def test_a_whole_number_setting_stays_whole():
         {"alpha": 0},
         {"alpha": 1.5},
         {"tracking_period_s": 0.001},
-        {"start_score": 0.1},
-        {"end_score": 0.7},  # above start_score: the hysteresis would be inverted
+        {"new_face_min_score": 0.1},
+        {"kept_face_min_score": 0.7},  # above new_face_min_score: the hysteresis would be inverted
     ],
 )
 def test_a_wrong_change_changes_nothing(changes):
@@ -63,5 +65,11 @@ def test_every_setting_has_limits_and_its_default_is_within_them():
 
 
 def test_scores_can_change_together():
-    settings = SettingsStore().update({"start_score": 0.8, "end_score": 0.7})
-    assert (settings.start_score, settings.end_score) == (0.8, 0.7)
+    settings = SettingsStore().update({"new_face_min_score": 0.8, "kept_face_min_score": 0.7})
+    assert (settings.new_face_min_score, settings.kept_face_min_score) == (0.8, 0.7)
+
+
+def test_every_setting_has_limits_and_a_line_of_help():
+    names = {field.name for field in fields(TrackingSettings)}
+    assert set(LIMITS) == names
+    assert set(HELP) == names

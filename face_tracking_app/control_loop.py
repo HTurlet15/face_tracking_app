@@ -12,6 +12,8 @@ import logging
 import threading
 import time
 
+from reachy_mini import ReachyMini
+
 from face_tracking_app.aim import FaceFollower
 from face_tracking_app.motion import Motion, RobotCommand
 from face_tracking_app.poses import PoseHistory
@@ -21,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 
 class ControlLoop:
-    """Runs the control loop. Each tick is due every TICK_S; a late tick skips the slots gone by."""
+    """Runs the control loop: one tick every TICK_S. A late tick skips the ticks it missed."""
 
     TICK_HZ = 50.0
     TICK_S = 1.0 / TICK_HZ
@@ -41,7 +43,9 @@ class ControlLoop:
         self._poses = poses
         self.last_command: RobotCommand | None = None
 
-    def run(self, reachy_mini, stop_event: threading.Event, ready: threading.Event) -> None:
+    def run(
+        self, reachy_mini: ReachyMini, stop_event: threading.Event, ready: threading.Event
+    ) -> None:
         """Wake the robot, then run the loop until stop_event is set; put it to sleep after.
 
         Args:
@@ -72,7 +76,7 @@ class ControlLoop:
                 # stopped the loop stays the last printed.
                 logger.warning("Could not put the robot to sleep", exc_info=True)
 
-    def tick(self, reachy_mini, now: float) -> RobotCommand:
+    def tick(self, reachy_mini: ReachyMini, now: float) -> RobotCommand:
         """Run one tick at now: read, decide, write. Return the command sent."""
         # Step 1 - Read
         self._poses.record(now, reachy_mini.get_current_head_pose())

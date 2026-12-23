@@ -53,7 +53,7 @@ def camera_to_world(point_camera_m: np.ndarray, T_world_head: np.ndarray) -> np.
     return (T_world_camera @ np.append(point_camera_m, 1.0))[:3]
 
 
-def world_to_camera(point_world_m, T_world_head: np.ndarray) -> np.ndarray:
+def world_to_camera(point_world_m: np.ndarray | tuple, T_world_head: np.ndarray) -> np.ndarray:
     """Return a point of the world frame, in the camera frame: camera_to_world's inverse."""
     T_world_camera = T_world_head @ T_HEAD_CAMERA
     return (np.linalg.inv(T_world_camera) @ np.append(point_world_m, 1.0))[:3]
@@ -67,7 +67,7 @@ def camera_to_image(
     return focal_px * x_m / z_m + width_px / 2, focal_px * y_m / z_m + height_px / 2
 
 
-def direction_of(point_world_m) -> tuple[float, float]:
+def direction_of(point_world_m: np.ndarray | tuple) -> tuple[float, float]:
     """Return the direction of a point from the neutral head: yaw, then pitch, in radians.
 
     Args:
@@ -79,7 +79,7 @@ def direction_of(point_world_m) -> tuple[float, float]:
     return yaw_world_rad, pitch_world_rad
 
 
-def angle_between_rad(point_a_m, point_b_m) -> float:
+def angle_between_rad(point_a_m: np.ndarray | tuple, point_b_m: np.ndarray | tuple) -> float:
     """Return the angle between two points, seen from the origin of their frame, in radians."""
     a, b = np.asarray(point_a_m, float), np.asarray(point_b_m, float)
     cos = a @ b / (np.linalg.norm(a) * np.linalg.norm(b))

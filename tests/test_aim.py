@@ -36,7 +36,7 @@ def test_it_re_aims_once_the_face_moved_past_the_threshold(settings):
     aim.start(track_at(20.0))
     look_at = aim.follow(track_at(25.0, at=0.1), last_image_at=0.1, now=0.1)
     assert np.degrees(look_at.yaw_world_rad) == pytest.approx(25.0)
-    assert look_at.duration_s == settings.get().follow_duration_s
+    assert look_at.duration_s == settings.get().follow_turn_duration_s
 
 
 def test_a_face_still_seen_does_not_coast_however_old_its_track(settings):

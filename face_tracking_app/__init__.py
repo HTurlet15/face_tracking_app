@@ -13,6 +13,11 @@ How one image becomes a head move, file by file:
 - motion.py: turn the head there smoothly, and the body after it when the turn
   is large;
 - vision_loop.py and control_loop.py: the two threads that run all this;
+- poses.py: where the head was, measured, so each image is placed right;
+- frames.py: the math to go from image pixels to the room and back;
 - settings.py: every value you may want to tune, in one place, editable live
-  from the app's page.
+  from the app's page;
+- main.py: the app itself, which builds all the parts and serves the page.
+
+README.md has a diagram of how these files talk to each other.
 """

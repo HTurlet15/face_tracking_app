@@ -61,12 +61,68 @@ tracker sees, has a pause switch, and lets you change every setting live.
 
 ## How it works, step by step
 
+The diagram shows each file and how information flows between them. Solid
+arrows carry data; dotted arrows mean "builds and starts". The numbers match
+the steps below.
+
+```mermaid
+flowchart TB
+    camera(["Robot camera"])
+    page(["App page, in your browser"])
+    main["main.py<br/>the app: builds and starts everything"]
+
+    subgraph vision_thread ["Vision thread, a few times a second"]
+        vision_loop["vision_loop.py"]
+        vision["vision.py<br/>1. find the faces"]
+        tracker["tracker.py<br/>2. place them in the room<br/>3. follow one face"]
+        vision_loop --> vision --> tracker
+    end
+
+    facts[("TrackingFacts<br/>the face followed, if any")]
+    poses[("poses.py<br/>where the head was")]
+
+    subgraph control_thread ["Control loop, 50 times a second"]
+        control_loop["control_loop.py"]
+        aim["aim.py<br/>4. decide where to look"]
+        motion["motion.py<br/>5. turn smoothly there"]
+        control_loop --> aim --> motion
+    end
+
+    motors(["Robot motors"])
+
+    page <-- "status, pause, settings" --> main
+    main -.-> vision_loop
+    main -.-> control_loop
+    camera -- image --> vision_loop
+    tracker -- writes --> facts
+    facts -- read --> control_loop
+    control_loop -- writes --> poses
+    poses -- read --> vision_loop
+    control_loop -- "set_target()" --> motors
+```
+
+Two shared files are left out of the diagram to keep it readable:
+`settings.py` is read by every step, and `frames.py` holds the math to go
+from image pixels to the room and back.
+
 ### 1. Find the faces in one image
 
-`vision.py` takes the camera image and asks the SDK's face model (YuNet)
-where the faces are. Without a face, it searches the whole image, 5 times a
-second. Once it follows one, it only searches a small, sharper crop around
-it: faster, about 9 times a second on a Wireless.
+`vision.py` asks the SDK's face model (YuNet) where the faces are. To be fast,
+it never searches the camera's full image (1280 x 720 pixels):
+
+- **No face yet:** it searches a **small image**, the full image with one
+  pixel in 4 kept each way (320 x 180), 5 times a second.
+- **Following a face:** it only searches a **square around the face**, about
+  9 times a second on a Wireless. The square is cut from the *full* image, so
+  it is sharper than the small image: a face 2 m away is only about 20 pixels
+  wide in the small image, but 80 in the square.
+
+These are the first three steps of the textbook tracking loop: **predict**
+where the face is, **search** a region around it, **detect** the faces there.
+
+In the code, `ImageBox.centered_square()` decides where the square is (it only
+draws a rectangle), and `ImageBox.crop_from()` copies its pixels from the full
+image. The top of `vision.py` explains this with numbers.
 
 ### 2. Place each face in the room
 
@@ -77,17 +133,23 @@ face stays still while the head turns.
 
 ### 3. Follow one face from image to image
 
-`tracker.py` keeps one face: in the next image, the face nearest to where it
-should be (within 20°) is the same face. A small filter smooths its position
-and estimates its speed. A face must be seen for 0.4 s to count, and missing
+`tracker.py` runs the last two steps of the textbook tracking loop:
+
+- **Associate:** in the next image, the face nearest to where it should be
+  now (within 20°) is the same face.
+- **Correct:** an alpha-beta filter smooths its position and estimates its
+  speed. One image gives a *detection*; several give a *track*.
+
+A face must be seen for 0.4 s to count, and missing
 for 1 s to be lost: a face seen in a single image, or missed in a few, changes
 nothing.
 
 ### 4. Decide where to look
 
 `aim.py` aims 10° below the face, and re-aims only when the face moved more
-than 2°. When the face leaves the image, it aims along the face's path, for
-half a second at most. Once the face is lost, it looks back over the body.
+than 2°. When the face leaves the image, it keeps aiming along the face's
+path, at the speed the tracker estimated, for half a second at most: this is
+**coasting**. Once the face is lost, it looks back over the body.
 
 ### 5. Turn the head there
 
@@ -106,19 +168,23 @@ Two threads share the work, and never wait on each other:
 ## Tune it
 
 Every setting lives in [`settings.py`](face_tracking_app/settings.py), with a
-comment saying what it does and how it was chosen (most were tuned on a real
-Wireless). You can change them while the app runs, from its page, within safe
-limits. They go back to their defaults when the app restarts.
+comment saying how it was chosen (most were tuned on a real Wireless). You can
+change them while the app runs, from its page: each one shows a line saying
+what it does, and the page refuses values outside safe limits. They go back to
+their defaults when the app restarts.
 
 ## Develop it
 
 ```bash
 git clone https://github.com/HTurlet15/face_tracking_app.git
 cd face_tracking_app
-uv venv --python 3.12 && source .venv/bin/activate
-uv pip install -e . pytest httpx ruff "reachy-mini[mujoco]"
-pytest
+uv sync --python 3.12   # the app, plus the dev tools listed in pyproject.toml
+uv run pytest
 ```
+
+On Linux, install GStreamer first, as Pollen's setup guide says: the SDK
+won't import without it. GitHub runs the same tests, plus `ruff`, on every
+pull request (`.github/workflows/tests.yml`).
 
 The tests need no robot: stand-ins replace the robot, the camera and the face
 model. One test, `tests/test_sim.py`, also runs the whole app against the

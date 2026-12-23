@@ -44,11 +44,14 @@ async function refreshStatus() {
 }
 
 let limits = {};
+let help = {};
 
 function fillSettings(settings) {
     const form = document.getElementById("settings-form");
     form.innerHTML = "";
     for (const [name, value] of Object.entries(settings)) {
+        const row = document.createElement("div");
+        row.className = "setting";
         const label = document.createElement("label");
         label.textContent = name;
         const input = document.createElement("input");
@@ -61,13 +64,21 @@ function fillSettings(settings) {
             input.title = `Between ${limits[name][0]} and ${limits[name][1]}`;
         }
         label.append(input);
-        form.append(label);
+        row.append(label);
+        if (help[name]) {
+            const hint = document.createElement("p");
+            hint.className = "hint";
+            hint.textContent = help[name];
+            row.append(hint);
+        }
+        form.append(row);
     }
 }
 
 async function loadSettings() {
     try {
         limits = await call("/settings/limits");
+        help = await call("/settings/help");
         fillSettings(await call("/settings"));
     } catch (error) {
         setTimeout(loadSettings, 1000);

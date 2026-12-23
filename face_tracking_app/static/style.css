@@ -48,6 +48,11 @@ dd {
     font-family: monospace;
 }
 
+.setting .hint {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+}
+
 #settings-form input {
     width: 7rem;
     min-height: 36px;

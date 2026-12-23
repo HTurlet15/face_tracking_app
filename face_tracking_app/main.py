@@ -141,6 +141,10 @@ def add_routes(app, settings: SettingsStore, facts: TrackingFacts, paused: threa
     def get_limits() -> dict:
         return {name: list(limits) for name, limits in settings.limits().items()}
 
+    @app.get("/settings/help")
+    def get_help() -> dict:
+        return settings.help()
+
     @app.post("/settings/reset")
     def reset_settings() -> dict:
         settings.reset()

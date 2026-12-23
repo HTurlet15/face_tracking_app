@@ -12,7 +12,7 @@ from face_tracking_app.tracker import (
     TrackingFacts,
     nose_world_m,
 )
-from face_tracking_app.vision import ImageBox, ImageFaces
+from face_tracking_app.vision import FacesInImage, ImageBox
 from tests.conftest import CAMERA, face_at
 
 FRAME_PERIOD_S = 0.2
@@ -64,7 +64,7 @@ def test_a_jittering_face_is_tracked_steadier_than_seen(settings):
 def test_one_face_far_from_the_prediction_is_skipped_twice_starts_over(settings):
     face_filter = FaceFilter(settings)
     follow(face_filter, [0.2] * 5)
-    far_m = 0.2 + 2 * settings.get().gate_m
+    far_m = 0.2 + 2 * settings.get().max_jump_m
 
     assert see(face_filter, nose_at(far_m), 1.0).position_world_m[1] == pytest.approx(0.2)
     assert see(face_filter, nose_at(far_m), 1.2).position_world_m == nose_at(far_m)
@@ -79,7 +79,7 @@ def test_the_same_image_twice_teaches_nothing(settings):
 def test_the_gate_is_read_live(settings):
     face_filter = FaceFilter(settings)
     follow(face_filter, [0.2] * 5)
-    settings.update({"gate_m": 2.0})
+    settings.update({"max_jump_m": 2.0})
     tracked = see(face_filter, nose_at(1.0), 1.0)
     assert tracked.position_world_m[1] > 0.2  # corrected, not skipped
 
@@ -114,8 +114,8 @@ NEAR_MOVED = face_at(1.0, nose_x_px=200.0)  # 16° from NEAR: still the same fac
 NEARER = face_at(0.6, nose_x_px=80.0)
 
 
-def image(t, *faces) -> ImageFaces:
-    return ImageFaces(perceived_at=t, camera=CAMERA, roi=ImageBox.whole(CAMERA), faces=faces)
+def image(t, *faces) -> FacesInImage:
+    return FacesInImage(perceived_at=t, small_image=CAMERA, roi=ImageBox.whole(CAMERA), faces=faces)
 
 
 def show(presence, start_s, duration_s, *faces, T_world_head=STRAIGHT_AHEAD) -> float:

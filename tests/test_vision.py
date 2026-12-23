@@ -5,7 +5,7 @@ from face_tracking_app.frames import camera_to_world, image_to_camera
 from face_tracking_app.vision import FaceSearch, ImageBox
 from tests.conftest import FakeCamera, ScriptedFinder, found_face
 
-IMAGE = FakeCamera().get_frame()  # 1280 x 720: analysed at 320 x 180, one pixel in 4
+IMAGE = FakeCamera().get_frame()  # 1280 x 720: the small image is 320 x 180, one pixel in 4
 K = FakeCamera().K
 STRAIGHT_AHEAD = np.eye(4)
 
@@ -23,7 +23,7 @@ def test_with_no_face_tracked_it_searches_the_whole_shrunk_image(settings):
 
     assert finder.image_shapes == [(180, 320, 3)]
     assert faces.roi == ImageBox(0, 0, 320, 180)
-    assert faces.camera.focal_px == pytest.approx(140.0)
+    assert faces.small_image.focal_px == pytest.approx(140.0)
     assert faces.faces[0].nose_image_px == (160.0, 90.0)
 
 
@@ -37,8 +37,8 @@ def test_with_a_face_tracked_it_searches_a_sharper_crop_around_it(settings):
     assert faces.roi != ImageBox(0, 0, 320, 180)
     assert faces.roi.width_px == faces.roi.height_px  # a square
     crop_shape = finder.image_shapes[0]
-    assert crop_shape[1] > faces.roi.width_px  # sharper than the analysed image
-    # The face found in the crop is placed back in the analysed image, near where it was tracked.
+    assert crop_shape[1] > faces.roi.width_px  # sharper than the small image
+    # The face found in the crop is placed back in the small image, near where it was tracked.
     nose_x_px, nose_y_px = faces.faces[0].nose_image_px
     assert faces.roi.left_px <= nose_x_px <= faces.roi.left_px + faces.roi.width_px
     assert faces.roi.top_px <= nose_y_px <= faces.roi.top_px + faces.roi.height_px
@@ -80,7 +80,7 @@ def test_a_face_behind_the_camera_is_searched_for_in_the_whole_image(settings):
 
 
 class GeometricFinder:
-    """Sees one face at a fixed place of the analysed image, and answers in the pixels of
+    """Sees one face at a fixed place of the small image, and answers in the pixels of
     whatever image it gets: the whole shrunk image, or a crop (found by its size)."""
 
     def __init__(self, nose_px, width_px, roi_holder):
@@ -88,7 +88,7 @@ class GeometricFinder:
 
     def detect(self, frame_bgr):
         height_px, width_px = frame_bgr.shape[:2]
-        if width_px == 320:  # the whole image analysed
+        if width_px == 320:  # the whole small image
             return [found_face(*self.nose_px, self.width_px)]
         roi = self.roi_holder["roi"]  # a crop: its pixels are roi.width_px / width_px apart
         scale = roi.width_px / width_px

@@ -1,14 +1,17 @@
 """The vision thread: grab an image, find the faces, track one, a few times a second.
 
-It reads the robot (camera, never motors) and writes TrackingFacts; it never
-drives the robot. It waits for the control loop to be ready: before then, no
-head pose is measured, and an image can't be placed.
+It reads the camera (never the motors) and writes TrackingFacts; it never
+moves the robot. It waits for the control loop to be ready: before then, no
+head pose has been measured, so a face seen in an image can't be placed in
+the room.
 """
 
 import logging
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
+from typing import Any
 
 from face_tracking_app.poses import PoseHistory
 from face_tracking_app.settings import SettingsStore
@@ -19,18 +22,18 @@ logger = logging.getLogger(__name__)
 
 
 class VisionLoop:
-    """Runs the tracking loop on an image every search_period_s, faster once a face is in view."""
+    """Runs the tracking on one image every search_period_s, faster once a face is in view."""
 
     def __init__(
         self,
-        camera,
+        camera: Any,
         face_search: FaceSearch,
         presence: FacePresence,
         facts: TrackingFacts,
         poses: PoseHistory,
         settings: SettingsStore,
         paused: threading.Event,
-        clock=time.monotonic,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         """Keep what it reads and writes.
 
@@ -38,7 +41,7 @@ class VisionLoop:
             camera: The robot's media (reachy_mini.media): get_frame() and camera.K.
             face_search: Finds the faces in one image.
             presence: Tracks the face, and decides when it appears and leaves.
-            facts: Where presence writes; read here to crop around the face.
+            facts: Where presence writes; read here to know where to crop.
             poses: The head poses measured by the control loop.
             settings: The current tuning.
             paused: Set while the page has the tracking paused.
@@ -87,7 +90,7 @@ class VisionLoop:
             stop_event.wait(max(0.0, period_s - (time.monotonic() - started_at)))
 
     def _pause(self) -> None:
-        """Stop tracking once, as the pause starts: forget the face, even one not yet confirmed."""
+        """Stop tracking when the pause starts (once): forget the face, even one not confirmed."""
         if self._was_paused:
             return
         self._was_paused = True
@@ -96,16 +99,17 @@ class VisionLoop:
         self._facts.write(images_per_s=0.0)
 
     def judge_one_image(self) -> bool:
-        """Grab the latest image and run the tracking loop on it; return whether it was judged."""
+        """Grab the latest image and run the tracking on it; return whether it could be used."""
         settings = self._settings.get()
         image = self._camera.get_frame()
-        taken_at = self._clock() - settings.image_age_s
+        taken_at = self._clock() - settings.camera_delay_s
         camera_matrix = self._camera.camera.K if self._camera.camera is not None else None
         if image is None or camera_matrix is None:
             return False
-        # The pose of the image's instant places the crop; unknown (the control
-        # loop stalled), the whole image is searched. The faces are then placed
-        # with the latest pose; none before the first tick.
+        # The head pose at the instant the image was taken tells where to crop.
+        # If it is unknown (the control loop stalled), the whole image is
+        # searched, and the faces are placed with the latest pose instead.
+        # Before the control loop's first tick, there is no pose at all.
         pose_at_image = self._poses.at(taken_at)
         measured_pose = pose_at_image or self._poses.latest()
         if measured_pose is None:

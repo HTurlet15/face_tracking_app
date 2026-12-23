@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 
 from face_tracking_app.settings import SettingsStore
-from face_tracking_app.vision import AVERAGE_FACE_WIDTH_M, CameraInfo, FaceDetection, ImageBox
+from face_tracking_app.vision import AVERAGE_FACE_WIDTH_M, FaceDetection, ImageBox, SmallImage
 
-# The image analysed, as on the robot: 320 px wide.
-CAMERA = CameraInfo(width_px=320, height_px=180, focal_px=140.0)
+# The small image, as on the robot: 320 px wide.
+CAMERA = SmallImage(width_px=320, height_px=180, focal_px=140.0)
 
 
 @pytest.fixture
@@ -18,7 +18,7 @@ def settings() -> SettingsStore:
 
 
 def face_at(distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0, score=0.9):
-    """A face distance_m away, its nose at these pixels of the analysed image."""
+    """A face distance_m away, its nose at these pixels of the small image."""
     width_px = CAMERA.focal_px * AVERAGE_FACE_WIDTH_M / distance_m
     return FaceDetection(
         box=ImageBox(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
@@ -28,7 +28,7 @@ def face_at(distance_m: float, nose_x_px: float = 160.0, nose_y_px: float = 90.0
 
 
 @dataclass(frozen=True)
-class FoundFace:
+class SdkFace:
     """A face as the SDK's FaceDetector returns it."""
 
     bbox: tuple[float, float, float, float]
@@ -40,7 +40,7 @@ class FoundFace:
 
 def found_face(nose_x_px: float, nose_y_px: float, width_px: float, score: float = 0.9):
     """A face found at these pixels of whatever image the finder was given."""
-    return FoundFace(
+    return SdkFace(
         bbox=(nose_x_px - width_px / 2, nose_y_px - width_px / 2, width_px, width_px),
         right_eye=(nose_x_px - width_px / 4, nose_y_px - width_px / 6),
         left_eye=(nose_x_px + width_px / 4, nose_y_px - width_px / 6),

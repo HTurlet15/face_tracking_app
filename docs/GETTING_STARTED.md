@@ -179,7 +179,7 @@ the page, then report it with the value that worked.
 | 2 | Look at **Images per second** on the page | About 5 with no face, about 9 while following (Wireless) **(to confirm)** |
 | 3 | Sit to the robot's **left** (your right, facing it) | Turn its head toward you, not away. The most important test |
 | 4 | Look at where it aims | Slightly below your eyes. Too high or low: change `look_below_face_deg` |
-| 5 | Walk slowly left to right, then faster | Follow you. Lagging: try `follow_duration_s` at 0.2 |
+| 5 | Walk slowly left to right, then faster | Follow you. Lagging: try `follow_turn_duration_s` at 0.2 |
 | 6 | Stand up quickly, close to the robot | Find you again by looking along your path. It may lose you a moment first: a known limit |
 | 7 | Hold a phone showing a face, nearer than you | Stay on you |
 | 8 | Leave its field of view | Consider you gone after about 1 s, then look back to the front |

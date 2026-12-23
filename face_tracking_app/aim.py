@@ -35,7 +35,7 @@ class HeadAim:
     """The head's aim at a face. It returns LookAt orders, and remembers its last aim."""
 
     def __init__(self, settings: SettingsStore) -> None:
-        """Start with no aim at a face."""
+        """Start without aiming at any face."""
         self._settings = settings
         # Where it last aimed at a face: yaw, then pitch; None before the first one.
         self._aim_world_rad: tuple[float, float] | None = None
@@ -51,12 +51,14 @@ class HeadAim:
         """Re-aim at the face it follows; None if the head should stay.
 
         - Step 1 - Target: the face's direction, where it was last seen.
-        - Step 2 - Coasting: once an image no longer had the face, and it has
-          been unseen for coast_after_s, the target moves along its path.
+        - Step 2 - Coasting: if the latest image did not have the face, and it
+          has been unseen for coast_after_s, the target keeps moving along the
+          face's path, at the speed the tracker estimated (it probably left
+          the image the way it was going).
         - Step 3 - Aim offset: look_below_face_deg below the target.
         - Step 4 - Threshold: stop there if the aim moved less than
-          follow_threshold_deg, the face's jitter.
-        - Step 5 - Re-aim: turn to the new aim in follow_duration_s.
+          min_move_to_follow_deg; smaller moves are just the face finder's jitter.
+        - Step 5 - Re-aim: turn to the new aim in follow_turn_duration_s.
         """
         settings = self._settings.get()
         if self._aim_world_rad is None:
@@ -72,12 +74,12 @@ class HeadAim:
         aim_world_rad = self._offset_aim(target_world_rad)
 
         # Step 4 - Threshold
-        if not self._past_threshold(aim_world_rad, settings.follow_threshold_deg):
+        if not self._past_threshold(aim_world_rad, settings.min_move_to_follow_deg):
             return None
 
         # Step 5 - Re-aim
         self._aim_world_rad = aim_world_rad
-        return self._look_at(aim_world_rad, settings.follow_duration_s)
+        return self._look_at(aim_world_rad, settings.follow_turn_duration_s)
 
     def back_over_body(self, body_yaw_world_rad: float) -> LookAt:
         """Return the head over the body, level: where it looks once the face is lost."""
@@ -95,14 +97,17 @@ class HeadAim:
         target_world_rad: tuple[float, float],
         now: float,
     ) -> tuple[float, float]:
-        """Return the target moved along the face's path once it is unseen; unchanged before."""
+        """Coasting: return the target moved along the face's path once it is unseen.
+
+        Before coast_after_s without the face, the target is unchanged.
+        """
         settings = self._settings.get()
-        # The track's age alone is not enough: it also counts the time to
-        # find the face, so a face still seen would look unseen for a moment.
+        # The track's age alone can't tell: it includes the time spent finding
+        # the face, so a face still in view would look unseen for a moment.
         seen_in_last_image = last_image_at is None or last_image_at <= last_face_track.perceived_at
         unseen_s = now - last_face_track.perceived_at
 
-        # 1. Still in the last image, or missing for a flicker: no coasting.
+        # 1. Seen in the latest image, or missing only briefly: no coasting.
         if seen_in_last_image or unseen_s <= settings.coast_after_s:
             return target_world_rad
 

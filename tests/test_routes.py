@@ -60,3 +60,11 @@ def test_a_wrong_setting_is_refused_and_changes_nothing(page, settings):
     assert response.status_code == 422
     assert "alpha" in response.json()["detail"]
     assert settings.get().alpha == 0.5
+
+
+def test_the_page_gets_each_settings_limits_and_help(page):
+    client, _, _ = page
+    limits = client.get("/settings/limits").json()
+    help_lines = client.get("/settings/help").json()
+    assert limits["alpha"] == [0.01, 1.0]
+    assert set(help_lines) == set(limits)
