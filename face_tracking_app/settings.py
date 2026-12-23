@@ -1,8 +1,10 @@
 """Every tuning value of the app, in one place, editable live from the app's page.
 
 Each value says in its comment how it was chosen. Most were tuned on a
-Reachy Mini Wireless for Reachy Alive (v1.4.0), where the same names live as
-class constants; "on the robot" means there.
+Reachy Mini Wireless for Reachy Alive (v1.4.0), where they live as class
+constants, some under other names; "on the robot" means there. The groups
+follow the six chapters of the face tracking article: detect, place, search,
+associate, predict and correct, move.
 """
 
 import threading
@@ -17,71 +19,79 @@ class TrackingSettings:
     what each one does: the app's page shows it under the setting.
     """
 
-    # --- Vision: finding faces in the image (vision.py) ---
-    # Looking for a face: the whole small image, 5 times a second.
-    search_period_s: float = 0.2
-    # Following a face: a crop around it, asked 15 times a second. About 9
-    # images a second on the robot, for the same CPU (21 ms a crop against
-    # 40 ms the whole small image).
-    tracking_period_s: float = 0.067
-    # The crop around the face: 2.5 face widths, so it scales with distance,
-    # and never smaller than 48 pixels.
-    crop_size_face_widths: float = 2.5
-    min_crop_size_px: int = 48
-    # The crop is shrunk to about this width before the face finder: enough
-    # detail, still fast.
-    crop_target_width_px: int = 112
+    # The settings follow the face tracking article's six chapters.
+
+    # --- 1. Detect: find the face (vision.py) ---
     # Wide enough to find a face up to about 2.5 m; each doubling costs about
     # twice the time to find faces.
     small_image_width_px: int = 320
     # Below this, what the face finder reports is noise, not a face it saw.
     min_face_score: float = 0.3
-    # How old an image is when the app gets it. Tuned on the robot: 0.05,
-    # 0.1 and 0.15 s tried.
-    camera_delay_s: float = 0.05
+    # Looking for a face: the whole small image, 5 times a second (about
+    # 40 ms of work each on the robot).
+    search_period_s: float = 0.2
 
-    # --- Tracker: one face from image to image (tracker.py) ---
-    # Long enough to ignore a face imagined in a single image.
-    face_confirmed_after_s: float = 0.4
-    # Long enough to bridge the images where a far face is missed.
-    face_lost_after_s: float = 1.0
-    # Two thresholds (hysteresis): a new face must be clear; a face already
-    # followed is kept even half hidden or at the edge, where its score
-    # drops. Tuned on the robot.
-    new_face_min_score: float = 0.6
-    kept_face_min_score: float = 0.35
+    # --- 2. Place: from a pixel to a place in the room (tracker.py, poses.py) ---
+    # How old an image is when it arrives. Tuned on the robot: 0.05, 0.1 and
+    # 0.15 s tried.
+    image_age_s: float = 0.05
     # Beyond 2 m, the distance read from the face's width is no longer
     # reliable. Measured on the robot.
     max_face_distance_m: float = 2.0
-    # Tested on the robot: a phone held nearer no longer steals the face.
-    same_face_max_angle_deg: float = 20.0
-    # The alpha-beta filter (standard names): alpha for the position, beta
-    # for the speed. Chosen by simulation, then checked on the robot.
+
+    # --- 3. Search: look faster by looking at less (vision.py) ---
+    # Following a face: only a small square around it, asked 15 times a
+    # second. About 9 images a second on the robot, for the same CPU (21 ms
+    # a square against 40 ms the whole small image).
+    tracking_period_s: float = 0.067
+    # The small square: 2.5 face widths, so it scales with distance, and
+    # never smaller than 48 pixels.
+    square_face_widths: float = 2.5
+    min_square_px: int = 48
+    # The square is shrunk to about this width before the face finder:
+    # enough detail, still fast.
+    square_target_width_px: int = 112
+
+    # --- 4. Associate: which face is mine? (tracker.py) ---
+    # Two thresholds: harder to get in than to stay in. A new face must be
+    # clear; a face already followed is kept even half hidden or turned away,
+    # where its score drops. Tuned on the robot.
+    enter_score: float = 0.6
+    stay_score: float = 0.35
+    # The same face is in the same place. Tested on the robot: a phone held
+    # nearer no longer steals the face.
+    same_face_within_deg: float = 20.0
+    # Long enough to ignore a face imagined in a single image.
+    face_present_after_s: float = 0.4
+    # Long enough to bridge the images where a far face is missed.
+    face_lost_after_s: float = 1.0
+
+    # --- 5. Predict and correct: the alpha-beta filter (tracker.py) ---
+    # alpha for the position, beta for the speed (standard names). Chosen by
+    # simulation, then checked on the robot.
     alpha: float = 0.5
     beta: float = 0.4
-    # A jump bigger than this between two images is a glitch, ignored once
-    # (textbooks call it the filter's "validation gate").
+    # The largest jump accepted by the filter between two images: a bigger
+    # one is a glitch, ignored once.
     max_jump_m: float = 0.3
 
-    # --- Aim: where to look (aim.py) ---
+    # --- 6. Move: turn the head (aim.py, motion.py) ---
     turn_duration_s: float = 1.0
-    # It feels better than straight into the eyes. Pollen's daemon aims at
-    # the mouth; on the robot, 5° looked too high, 10° right.
+    # Not straight into the eyes. On the robot, 5° looked too high, 10° right.
     look_below_face_deg: float = 10.0
     # A still face jitters 0.3 to 0.4° (median), under 1.2° 95 % of the
-    # time, measured on the robot.
+    # time, measured on the robot: below 2°, it is noise.
     min_move_to_follow_deg: float = 2.0
-    # On the robot, 0.3 s keeps up better than 0.5 s.
+    # Be less late rather than guess the future: on the robot, 0.3 s keeps up
+    # better than 0.5 s.
     follow_turn_duration_s: float = 0.3
     # Coasting: when the face leaves the image, the head keeps going along
-    # its path, at the speed the tracker estimated.
-    # On the robot, a face rising out of the image is found again 10 to 13°
-    # away; a 12° cap was too short.
+    # its path, at the speed the filter estimated. On the robot, a face
+    # rising out of the image is found again 10 to 13° away; a 12° cap was
+    # too short.
     coast_after_s: float = 0.25
     coast_s: float = 0.5
     coast_max_deg: float = 30.0
-
-    # --- Motion: turning the head and the body (motion.py) ---
     # The body follows big turns only, more slowly, so the head leads.
     # Checked on the robot.
     body_follows_beyond_deg: float = 30.0
@@ -92,21 +102,21 @@ class TrackingSettings:
 HELP: dict[str, str] = {
     "search_period_s": "Seconds between two searches for a face, while none is followed.",
     "tracking_period_s": "Seconds between two looks at the face, while one is followed.",
-    "crop_size_face_widths": "Size of the square searched around the face, in face widths.",
-    "min_crop_size_px": "Smallest size of that square, in small-image pixels.",
-    "crop_target_width_px": "The square is shrunk to about this width before searching it.",
+    "square_face_widths": "Size of the small square searched around the face, in face widths.",
+    "min_square_px": "Smallest size of that square, in small-image pixels.",
+    "square_target_width_px": "The square is shrunk to about this width before searching it.",
     "small_image_width_px": "Width of the small image searched when no face is followed.",
     "min_face_score": "Faces the model is less sure about than this are ignored (0 to 1).",
-    "camera_delay_s": "How old an image is when the app gets it, in seconds.",
-    "face_confirmed_after_s": "A face must be seen this long, without a break, to be followed.",
+    "image_age_s": "How old an image is when the app gets it, in seconds.",
+    "face_present_after_s": "A face seen this long, without a break, counts as present.",
     "face_lost_after_s": "A face unseen for this long is considered gone.",
-    "new_face_min_score": "How sure the model must be to start following a new face (0 to 1).",
-    "kept_face_min_score": "How sure it must stay to keep following that face (0 to 1).",
+    "enter_score": "Threshold to enter: how sure the model must be of a new face (0 to 1).",
+    "stay_score": "Threshold to stay: how sure it must stay of the face followed (0 to 1).",
     "max_face_distance_m": "Faces farther than this, in meters, are ignored.",
-    "same_face_max_angle_deg": "A face within this angle of the one followed is the same face.",
+    "same_face_within_deg": "A face within this angle of the one followed is the same face.",
     "alpha": "Alpha-beta filter: share of each new measure taken into the position (0 to 1).",
     "beta": "Alpha-beta filter: share taken into the speed (0 to 1).",
-    "max_jump_m": "A jump bigger than this between two images is ignored once, in meters.",
+    "max_jump_m": "Largest jump accepted by the filter between two images, in meters.",
     "turn_duration_s": "Seconds to turn to a new face, and back to the front when it leaves.",
     "look_below_face_deg": "How many degrees below the face the robot looks.",
     "min_move_to_follow_deg": "The head moves only when the face moved more than this.",
@@ -126,18 +136,18 @@ HELP: dict[str, str] = {
 LIMITS: dict[str, tuple[float, float]] = {
     "search_period_s": (0.05, 2.0),
     "tracking_period_s": (0.03, 1.0),
-    "crop_size_face_widths": (1.0, 6.0),
-    "min_crop_size_px": (16, 320),
-    "crop_target_width_px": (32, 320),
+    "square_face_widths": (1.0, 6.0),
+    "min_square_px": (16, 320),
+    "square_target_width_px": (32, 320),
     "small_image_width_px": (160, 1280),
     "min_face_score": (0.3, 1.0),
-    "camera_delay_s": (0.0, 0.5),
-    "face_confirmed_after_s": (0.0, 5.0),
+    "image_age_s": (0.0, 0.5),
+    "face_present_after_s": (0.0, 5.0),
     "face_lost_after_s": (0.0, 10.0),
-    "new_face_min_score": (0.3, 1.0),
-    "kept_face_min_score": (0.3, 1.0),
+    "enter_score": (0.3, 1.0),
+    "stay_score": (0.3, 1.0),
     "max_face_distance_m": (0.3, 5.0),
-    "same_face_max_angle_deg": (1.0, 90.0),
+    "same_face_within_deg": (1.0, 90.0),
     "alpha": (0.01, 1.0),
     "beta": (0.0, 1.0),
     "max_jump_m": (0.01, 2.0),
@@ -175,7 +185,7 @@ class SettingsStore:
 
         Raises:
             ValueError: an unknown name, a value of the wrong kind, a value
-                outside LIMITS, or a kept_face_min_score above new_face_min_score.
+                outside LIMITS, or a stay_score above enter_score.
                 Nothing is changed then.
         """
         known = {field.name: field.type for field in fields(TrackingSettings)}
@@ -194,8 +204,8 @@ class SettingsStore:
             cleaned[name] = kind(value)
         with self._lock:
             new_settings = replace(self._settings, **cleaned)
-            if new_settings.kept_face_min_score > new_settings.new_face_min_score:
-                raise ValueError("kept_face_min_score must not be above new_face_min_score")
+            if new_settings.stay_score > new_settings.enter_score:
+                raise ValueError("stay_score must not be above enter_score")
             self._settings = new_settings
             return self._settings
 

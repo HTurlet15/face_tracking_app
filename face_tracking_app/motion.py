@@ -1,5 +1,8 @@
 """Motion: the head turns smoothly toward where it is told to look, and the body follows far turns.
 
+The second half of chapter 6 of the face tracking article (6. Move): how
+fast, and how smoothly. aim.py decides where to look.
+
 Ported from Reachy Alive v1.4.0 (control/turn.py, head_trajectory.py,
 body_trajectory.py, and the part of motion_generator.py that points the head),
 without moves and breathing: the head holds the neutral pose, turned.

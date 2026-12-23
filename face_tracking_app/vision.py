@@ -13,17 +13,16 @@ reading it (numbers for a 1280 x 720 camera, with the default settings):
 3. **The crop**: once a face is followed, only a square around it is
    searched, cut from the *full* image, so it is sharper than the small image.
 
-Example: a face 2 m away from a Reachy Mini Wireless is about 20 pixels wide
-in the small image.
+Example: a face 1 m away is about 33 pixels wide in the small image.
 
-- `ImageBox.centered_square()` decides *where* to look: a square 2.5 face
-  widths wide (50 pixels) around where the face should be, in small-image
-  pixels. It is only a rectangle: no pixel is copied.
+- `ImageBox.centered_square()` decides *where* to look: the small square,
+  2.5 face widths wide (82 pixels), around where the face was last seen, in
+  small-image pixels. It is only a rectangle: no pixel is copied.
 - `ImageBox.crop_from()` then *copies* those pixels from the full image: the
-  same square is 50 x 4 = 200 camera pixels wide there. That is small enough
-  to keep every pixel, so the crop is 4 times sharper than the small image,
-  and still fast to search. (A nearer face makes a bigger square: then the
-  crop keeps one pixel in 2 or 3, to stay around `crop_target_width_px` = 112 wide.)
+  same square is 82 x 4 = 328 camera pixels wide there. It keeps one pixel in
+  2, so the crop is about 164 pixels wide: twice as sharp as the small image,
+  and still fast to search. (A farther face makes a smaller square, which
+  keeps every pixel.)
 - `ImageBox.crop_to_image()` brings a point found in the crop back to
   small-image pixels, so every face is described in the same pixels.
 
@@ -46,12 +45,18 @@ the small helpers.
     gets SdkFace objects in the pixels of the image it was given (small image
     or crop), and turns each into a FaceDetection in small-image pixels.
 
-Steps
------
-This module does the first steps of the textbook tracking loop, those that
-need only one image: (1) predict where the face is, (2) choose where to
-search, (3) detect the faces there. What needs several images, (4) associate
-and (5) correct, is tracker.py's job.
+Chapters
+--------
+The face tracking article has six chapters. This module holds two, those
+that need only one image:
+
+- **3. Search:** look faster by looking at less: the small square around
+  where the face was last seen, or the whole image (plan B).
+- **1. Detect:** find the faces there, with YuNet.
+
+In the loop, Search comes before Detect. The next chapters (2. Place,
+4. Associate, 5. Predict and correct) are in tracker.py, and 6. Move in
+aim.py and motion.py.
 
 Ported from Reachy Alive v1.4.0 (perception/vision/vision_sense.py and
 vision_measurements.py), without its Sense and settings machinery.
@@ -67,10 +72,14 @@ import numpy as np
 from face_tracking_app.frames import camera_to_image, world_to_camera
 from face_tracking_app.settings import TrackingSettings
 
-# The average width of a face, as the face finder boxes it (ears and hair
-# included). A face's distance is computed from it; checked against a tape
-# measure from 0.5 to 2.5 m. Faces differ by about 20 % in width, so the
-# distance can be off by as much.
+# The average width of a face, as the face finder boxes it. A face's distance
+# is computed from it; checked against a tape measure from 0.5 to 2.5 m.
+# Faces differ by about 20 % in width, so the distance can be off by as much.
+# Known issue: the true average is about 0.161 m. 0.195 makes up for a focal
+# length that SDK 1.16 reports too short (fixed in pollen-robotics/reachy_mini
+# PR #1610): distances are right, but directions are about 20 % too large.
+# Switch to 0.161 with the SDK version that has the fix (see the article,
+# chapter 2).
 AVERAGE_FACE_WIDTH_M = 0.195
 
 # A face predicted nearer than this to the camera, or behind it, can't be
@@ -140,9 +149,9 @@ class FaceSearch:
         First, shrink the full image into the small image (one pixel in `step`
         each way, about small_image_width_px wide). Then:
 
-        Step 1 - Predict: where the face tracked should be, in this image's camera frame.
-        Step 2 - Search: a square around it, or the whole small image.
-        Step 3 - Detect: the faces in that region, nearest first.
+        3. Search: the small square around where the face was last seen, or
+           the whole small image.
+        1. Detect: the faces in that region, nearest first.
 
         Args:
             image: The camera's full image, BGR.
@@ -165,13 +174,11 @@ class FaceSearch:
             focal_px=float(camera_matrix[0, 0]) * width_px / full_width_px,
         )
 
-        # Step 1 - Predict
-        face_camera_m = self._predict(tracked_face_world_m, T_world_head)
-
-        # Step 2 - Search
+        # 3. Search: where the face was last seen, and the square around it.
+        face_camera_m = self._last_seen(tracked_face_world_m, T_world_head)
         roi = self._search(face_camera_m, small_image, settings)
 
-        # Step 3 - Detect
+        # 1. Detect: the faces in that region.
         faces, roi = self._detect(image, small_pixels, step, roi, small_image, settings)
         return FacesInImage(
             perceived_at=perceived_at,
@@ -181,14 +188,15 @@ class FaceSearch:
         )
 
     @staticmethod
-    def _predict(
+    def _last_seen(
         tracked_face_world_m: tuple[float, float, float] | None,
         T_world_head: np.ndarray | None,
     ) -> np.ndarray | None:
-        """Return where the face tracked should be in this image's camera frame, or None.
+        """Return where the face tracked was last seen, in this image's camera frame, or None.
 
-        We simply take where it was last seen: between two images, a face
-        moves much less than the size of the crop. None if no face is tracked,
+        No prediction is needed here: between two images, a face moves much
+        less than the size of the square (at 1 m, 2 to 8 cm against 20 cm on
+        each side). None if no face is tracked,
         if the head pose isn't known, or if the face would be behind the camera.
         """
         if tracked_face_world_m is None or T_world_head is None:
@@ -204,8 +212,8 @@ class FaceSearch:
     ) -> ImageBox:
         """Return where to look: a square around the face predicted, else the whole small image.
 
-        The square is crop_size_face_widths face widths wide (never smaller than
-        min_crop_size_px, never bigger than the image), so it scales with the
+        The square is square_face_widths face widths wide (never smaller than
+        min_square_px, never bigger than the image), so it scales with the
         face's distance.
         """
         if face_camera_m is None:
@@ -216,7 +224,7 @@ class FaceSearch:
         face_width_px = small_image.focal_px * AVERAGE_FACE_WIDTH_M / face_camera_m[2]
         side_px = int(
             min(
-                max(settings.crop_size_face_widths * face_width_px, settings.min_crop_size_px),
+                max(settings.square_face_widths * face_width_px, settings.min_square_px),
                 small_image.width_px,
                 small_image.height_px,
             )
@@ -240,7 +248,7 @@ class FaceSearch:
         """
         whole = ImageBox.whole(small_image)
         if roi != whole:
-            crop, scale = roi.crop_from(image, step, settings.crop_target_width_px)
+            crop, scale = roi.crop_from(image, step, settings.square_target_width_px)
             found = self._found_faces(crop, settings)
             if found:
                 return [self._from_crop(face, roi, scale) for face in found], roi

@@ -1,5 +1,9 @@
 """Where to look: a little below the face, re-aimed only when it moves, back to the front once lost.
 
+The first half of chapter 6 of the face tracking article (6. Move: turn the
+head): where to look, when to move, and coasting when the face leaves the
+image. motion.py does the turn itself.
+
 Ported from Reachy Alive v1.4.0 (decision/reflexes/face_following.py, HeadAim),
 without its attention: here the robot follows a face for as long as it is in view.
 """
@@ -50,34 +54,36 @@ class HeadAim:
     ) -> LookAt | None:
         """Re-aim at the face it follows; None if the head should stay.
 
-        - Step 1 - Target: the face's direction, where it was last seen.
-        - Step 2 - Coasting: if the latest image did not have the face, and it
-          has been unseen for coast_after_s, the target keeps moving along the
-          face's path, at the speed the tracker estimated (it probably left
-          the image the way it was going).
-        - Step 3 - Aim offset: look_below_face_deg below the target.
-        - Step 4 - Threshold: stop there if the aim moved less than
-          min_move_to_follow_deg; smaller moves are just the face finder's jitter.
-        - Step 5 - Re-aim: turn to the new aim in follow_turn_duration_s.
+        The parts of chapter 6 (Move), in order:
+
+        - Where the face is: its direction, where it was last seen.
+        - Coasting: if the latest image did not have the face, and it has been
+          unseen for coast_after_s, the target keeps moving along the face's
+          path, at the speed the filter estimated (it probably left the image
+          the way it was going).
+        - Where to look: look_below_face_deg below the target.
+        - When to move: only if the aim moved more than min_move_to_follow_deg;
+          smaller moves are just noise.
+        - How fast: turn to the new aim in follow_turn_duration_s.
         """
         settings = self._settings.get()
         if self._aim_world_rad is None:
             return self.start(last_face_track)
 
-        # Step 1 - Target
+        # Where the face is
         target_world_rad = direction_of(last_face_track.position_world_m)
 
-        # Step 2 - Coasting
+        # Coasting
         target_world_rad = self._coast(last_face_track, last_image_at, target_world_rad, now)
 
-        # Step 3 - Aim offset
+        # Where to look
         aim_world_rad = self._offset_aim(target_world_rad)
 
-        # Step 4 - Threshold
+        # When to move
         if not self._past_threshold(aim_world_rad, settings.min_move_to_follow_deg):
             return None
 
-        # Step 5 - Re-aim
+        # How fast
         self._aim_world_rad = aim_world_rad
         return self._look_at(aim_world_rad, settings.follow_turn_duration_s)
 

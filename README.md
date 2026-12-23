@@ -61,97 +61,93 @@ tracker sees, has a pause switch, and lets you change every setting live.
 
 ## How it works, step by step
 
-The diagram shows each file and how information flows between them. Solid
-arrows carry data; dotted arrows mean "builds and starts". The numbers match
-the steps below.
+The code follows the six chapters of the article *How I taught Reachy Mini
+to follow my face*. For the full story (what was tried, measured, and why
+each choice was made), read it on [hugoturlet.com/blog](https://hugoturlet.com/blog/).
+
+The diagram shows how an image becomes a head move, file by file, from left
+to right. The numbers are the article's chapters. In the loop, an image goes
+through them in this order: 3 Search, 1 Detect, 2 Place, 4 Associate,
+5 Predict and correct, 6 Move. Dotted arrows are the way back: the head pose
+measured at each instant, so that every image is placed with the pose of the
+moment it was taken.
 
 ```mermaid
-flowchart TB
-    camera(["Robot camera"])
-    page(["App page, in your browser"])
-    main["main.py<br/>the app: builds and starts everything"]
-
-    subgraph vision_thread ["Vision thread, a few times a second"]
-        vision_loop["vision_loop.py"]
-        vision["vision.py<br/>1. find the faces"]
-        tracker["tracker.py<br/>2. place them in the room<br/>3. follow one face"]
-        vision_loop --> vision --> tracker
+flowchart LR
+    camera(["Robot camera"]) -->|image| vision_loop
+    subgraph vision_thread ["Vision thread: 5 to 10 images a second"]
+        vision_loop["vision_loop.py"] --> vision["vision.py<br/>3 · Search<br/>1 · Detect"]
+        vision --> tracker["tracker.py<br/>2 · Place<br/>4 · Associate<br/>5 · Predict and correct"]
     end
-
-    facts[("TrackingFacts<br/>the face followed, if any")]
-    poses[("poses.py<br/>where the head was")]
-
-    subgraph control_thread ["Control loop, 50 times a second"]
-        control_loop["control_loop.py"]
-        aim["aim.py<br/>4. decide where to look"]
-        motion["motion.py<br/>5. turn smoothly there"]
-        control_loop --> aim --> motion
+    tracker -->|writes| facts[("TrackingFacts<br/>the face followed")]
+    facts -->|read| control_loop
+    subgraph control_thread ["Control loop: 50 times a second"]
+        control_loop["control_loop.py"] --> aim["aim.py<br/>6 · Move: where to look,<br/>coasting"]
+        aim --> motion["motion.py<br/>6 · Move: smooth turn"]
     end
-
-    motors(["Robot motors"])
-
-    page <-- "status, pause, settings" --> main
-    main -.-> vision_loop
-    main -.-> control_loop
-    camera -- image --> vision_loop
-    tracker -- writes --> facts
-    facts -- read --> control_loop
-    control_loop -- writes --> poses
-    poses -- read --> vision_loop
-    control_loop -- "set_target()" --> motors
+    motion -->|"set_target()"| motors(["Robot motors"])
+    control_loop -.->|"head pose measured"| poses[("poses.py")]
+    poses -.->|"pose at the image's instant"| vision_loop
 ```
 
-Two shared files are left out of the diagram to keep it readable:
-`settings.py` is read by every step, and `frames.py` holds the math to go
-from image pixels to the room and back.
+Three files are left out of the diagram to keep it readable: `main.py`
+builds every part, starts both threads and serves the app's page;
+`settings.py` is read by every step; and `frames.py` holds the math to go from
+image pixels to the room and back.
 
-### 1. Find the faces in one image
+### 1. Detect: find the face
 
-`vision.py` asks the SDK's face model (YuNet) where the faces are. To be fast,
-it never searches the camera's full image (1280 x 720 pixels):
+`vision.py` asks YuNet, the face model in Pollen's SDK, where the faces are.
+It answers with a box, the eyes, the nose, and a score from 0 to 1 (how sure
+it is). To be fast, it searches a **small image** (320 x 180 pixels: one
+pixel in 4 of the camera's 1280 x 720), 5 times a second.
 
-- **No face yet:** it searches a **small image**, the full image with one
-  pixel in 4 kept each way (320 x 180), 5 times a second.
-- **Following a face:** it only searches a **square around the face**, about
-  9 times a second on a Wireless. The square is cut from the *full* image, so
-  it is sharper than the small image: a face 2 m away is only about 20 pixels
-  wide in the small image, but 80 in the square.
+### 2. Place: from a pixel to a place in the room
 
-These are the first three steps of the textbook tracking loop: **predict**
-where the face is, **search** a region around it, **detect** the faces there.
+`tracker.py` turns each face into a place in the room: a **direction** from
+the nose, and a **distance** from the width of the face. The camera is in
+the head, and the head moves, so each image is placed with the head pose
+**measured** when it was taken (`poses.py` keeps the last 3 seconds), never
+the pose sent: trust what is measured, not what was asked.
+
+### 3. Search: look faster by looking at less
+
+Once a face is followed, `vision.py` only searches a **small square** around
+where it was last seen, 2.5 face widths wide, about 9 times a second. The
+square is cut from the *full* image, so it is sharper than the small image.
+If the square has no face, the whole small image is searched (plan B).
 
 In the code, `ImageBox.centered_square()` decides where the square is (it only
 draws a rectangle), and `ImageBox.crop_from()` copies its pixels from the full
 image. The top of `vision.py` explains this with numbers.
 
-### 2. Place each face in the room
+### 4. Associate: which face is mine?
 
-The camera moves with the head, so a face's place in the image changes each
-time the head turns. `tracker.py` places each face in the room instead, using
-the head's position measured when the image was taken. Seen that way, a still
-face stays still while the head turns.
+`tracker.py` keeps one face, with two rules:
 
-### 3. Follow one face from image to image
+- **Harder to get in than to stay in:** a new face needs a score of 0.6
+  (`enter_score`); once followed, 0.35 is enough (`stay_score`).
+- **The same face is in the same place:** once a face is followed, only a
+  face within 20° of where it is expected counts (`same_face_within_deg`).
+  A phone held nearer does not take over.
 
-`tracker.py` runs the last two steps of the textbook tracking loop:
+A face counts as present after 0.4 s, and as lost after 1 s unseen.
 
-- **Associate:** in the next image, the face nearest to where it should be
-  now (within 20°) is the same face.
-- **Correct:** an alpha-beta filter smooths its position and estimates its
-  speed. One image gives a *detection*; several give a *track*.
+### 5. Predict and correct: where is the face, really?
 
-A face must be seen for 0.4 s to count, and missing
-for 1 s to be lost: a face seen in a single image, or missed in a few, changes
-nothing.
+An **alpha-beta filter** calms the noise. For each image, it predicts where
+the face should be from its speed, compares with where it is seen, and
+corrects: halfway toward what it sees (`alpha` = 0.5), and the speed a little
+(`beta` = 0.4). A jump bigger than 0.3 m is ignored once. One image gives a
+*detection*; several give a *track*: a position and a speed.
 
-### 4. Decide where to look
+### 6. Move: turn the head
 
-`aim.py` aims 10° below the face, and re-aims only when the face moved more
-than 2°. When the face leaves the image, it keeps aiming along the face's
-path, at the speed the tracker estimated, for half a second at most: this is
-**coasting**. Once the face is lost, it looks back over the body.
-
-### 5. Turn the head there
+`aim.py` looks 10° below the face, and moves only when the face moved more
+than 2°. Each move takes 0.3 s: being less late beats guessing the future.
+When the face leaves the image, the head keeps going along its path for a
+moment: this is **coasting** (after 0.25 s missing, for 0.5 s at most, 30° at
+most). Once the face is lost, it looks back over the body.
 
 `motion.py` turns the head along a smooth curve, starting and stopping
 gently. If the head goes more than 30° from the body, the body follows, more
@@ -161,9 +157,10 @@ slowly.
 
 Two threads share the work, and never wait on each other:
 
-- **the vision thread** (`vision_loop.py`) runs steps 1 to 3 a few times a second;
-- **the control loop** (`control_loop.py`) runs steps 4 and 5, 50 times a
-  second. It is the only part that sends orders to the robot.
+- **the vision thread** (`vision_loop.py`) runs chapters 1 to 5, 5 to 10 times
+  a second;
+- **the control loop** (`control_loop.py`) runs chapter 6, 50 times a second.
+  It is the only part that sends orders to the robot.
 
 ## Tune it
 

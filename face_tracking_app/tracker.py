@@ -1,10 +1,17 @@
-"""The tracker: one face followed from image to image, and when it appears and leaves.
+"""The tracker: one face followed from image to image, and when it is present or lost.
 
-The textbook tracking loop, for each image:
-- Step 1 - Predict, Step 2 - Search, Step 3 - Detect: vision.py.
-- Step 4 - Associate: where the face tracked should be now, from its speed;
-  a face seen near it is the same face (FaceTracker._associate).
-- Step 5 - Correct: the track moves toward that face (FaceFilter.update).
+It holds three chapters of the face tracking article (1. Detect and
+3. Search are in vision.py, 6. Move in aim.py and motion.py):
+
+- **2. Place:** from a pixel to a place in the room. Each nose goes to the
+  world frame with the head pose *measured* when the image was taken
+  (nose_world_m, with poses.py): trust what is measured, not what was asked.
+- **4. Associate:** which face is mine? Two thresholds, enter_score to enter
+  and stay_score to stay (FacePresence.update), and the same face is in the
+  same place: within same_face_within_deg of where it is expected
+  (FaceTracker._associate).
+- **5. Predict and correct:** the alpha-beta filter predicts where the face
+  should be from its speed, compares, and corrects (FaceFilter.update).
 
 One image gives a detection (FaceDetection, in vision.py); several images
 give a track (FaceTrack, here): where the face is, and how fast it moves.
@@ -64,10 +71,11 @@ class FaceTrack:
 class FaceFilter:
     """An alpha-beta filter on the face's position in the world frame.
 
-    For each image, it predicts where the face should be from its speed, then
-    moves the position by `alpha` of the gap between the prediction and the
-    face seen, and the speed by `beta` of it. With alpha = 0.5, the position
-    goes halfway toward what the camera saw: smooth, yet quick to follow.
+    Chapter 5 of the article, for each image: predict where the face should
+    be from its speed, compare with where it is seen, and correct: the
+    position moves by `alpha` of the gap, and the speed by `beta` of it.
+    With alpha = 0.5, the position goes halfway toward what the camera saw:
+    smooth, yet quick to follow.
 
     A face seen farther than `max_jump_m` from the prediction is ignored once (a
     one-image glitch); if it is seen there again, the filter starts over from it.
@@ -150,7 +158,7 @@ class FaceTracker:
     """Tracks one face from image to image: associate, then correct.
 
     Until a face is confirmed (in view), it takes the nearest face. Once a
-    face is in view, it only takes a face within `same_face_max_angle_deg` of where that
+    face is in view, it only takes a face within `same_face_within_deg` of where that
     face should be: a different face elsewhere in the image is ignored.
     """
 
@@ -177,13 +185,13 @@ class FaceTracker:
             is_confirmed: Whether the face tracked is in view: only then must
                 a face be the same one to be taken.
         """
-        # Step 4 - Associate
+        # 4. Associate: which face is mine?
         predicted_world_m = self._filter.predicted_position_world_m_at(perceived_at)
         nose_world_m = self._associate(noses_world_m, predicted_world_m, is_confirmed)
         if nose_world_m is None:
             return None
 
-        # Step 5 - Correct
+        # 5. Predict and correct
         return self._filter.update(nose_world_m, predicted_world_m, perceived_at)
 
     def _associate(
@@ -195,15 +203,15 @@ class FaceTracker:
         """Return the nose that belongs to the face tracked, or None.
 
         Before the face is confirmed: the nearest face. After: the face nearest
-        to where it should be now, if within same_face_max_angle_deg.
+        to where it should be now, if within same_face_within_deg.
         """
         if is_confirmed and predicted_world_m is not None:
-            same_face_max_angle_deg = self._settings.get().same_face_max_angle_deg
+            same_face_within_deg = self._settings.get().same_face_within_deg
             noses_world_m = sorted(
                 (
                     nose
                     for nose in noses_world_m
-                    if _angle_deg(nose, predicted_world_m) <= same_face_max_angle_deg
+                    if _angle_deg(nose, predicted_world_m) <= same_face_within_deg
                 ),
                 key=lambda nose: _angle_deg(nose, predicted_world_m),
             )
@@ -271,12 +279,12 @@ class FacePresence:
 
     The face finder flickers: it misses a face in one image, or imagines one
     for an image. So a face "appears" only once seen without a break for
-    face_confirmed_after_s, and "leaves" only once unseen for face_lost_after_s. The
+    face_present_after_s, and "leaves" only once unseen for face_lost_after_s. The
     facts still record when it was really first and last seen: the delays only
     make the tracker sure.
 
-    Two score thresholds (hysteresis): a new face must score new_face_min_score to
-    count; once in view, it is kept down to kept_face_min_score, because a face half
+    Two score thresholds (hysteresis): a new face must score enter_score to
+    count; once in view, it is kept down to stay_score, because a face half
     hidden or at the image's edge scores lower.
     """
 
@@ -304,7 +312,7 @@ class FacePresence:
         """Track the face through one image, placed with the head pose of when it was taken."""
         settings = self._settings.get()
         perceived_at = image.perceived_at
-        min_score = settings.kept_face_min_score if self._in_view else settings.new_face_min_score
+        min_score = settings.stay_score if self._in_view else settings.enter_score
         # Where each face's nose is in the world, nearest first: vision sorts them.
         noses_world_m = [
             nose_world_m(face, image, T_world_head)
@@ -327,7 +335,7 @@ class FacePresence:
             self._first_seen_at = perceived_at
         self._unseen_started_at = None
         seen_long_enough = (
-            perceived_at - self._first_seen_at >= self._settings.get().face_confirmed_after_s
+            perceived_at - self._first_seen_at >= self._settings.get().face_present_after_s
         )
         if self._in_view:
             self._facts.write(last_face_track=track)

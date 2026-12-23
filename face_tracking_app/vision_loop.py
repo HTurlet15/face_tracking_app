@@ -102,7 +102,7 @@ class VisionLoop:
         """Grab the latest image and run the tracking on it; return whether it could be used."""
         settings = self._settings.get()
         image = self._camera.get_frame()
-        taken_at = self._clock() - settings.camera_delay_s
+        taken_at = self._clock() - settings.image_age_s
         camera_matrix = self._camera.camera.K if self._camera.camera is not None else None
         if image is None or camera_matrix is None:
             return False

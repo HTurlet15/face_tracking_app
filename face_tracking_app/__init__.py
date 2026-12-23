@@ -3,15 +3,16 @@
 The face tracking of Reachy Alive (https://github.com/HTurlet15/reachy_alive,
 v1.4.0), taken out on its own so it can be reused and tuned without the rest.
 
-How one image becomes a head move, file by file:
-- vision.py: find the faces in the image, in a crop around the face tracked
-  once there is one;
-- tracker.py: place each face in the world, follow one face from image to
-  image, decide when it appeared and when it left;
-- aim.py: decide where to look: a little below the face, along its path for a
-  moment when it leaves the image, back to the front once it is lost;
-- motion.py: turn the head there smoothly, and the body after it when the turn
-  is large;
+How one image becomes a head move, file by file, with the chapters of the
+face tracking article (hugoturlet.com/blog):
+- vision.py: 3. Search (a small square around the face, or the whole image)
+  and 1. Detect (find the faces with YuNet);
+- tracker.py: 2. Place (each face in the room), 4. Associate (which face is
+  mine?) and 5. Predict and correct (the alpha-beta filter);
+- aim.py: 6. Move, where to look: a little below the face, coasting along its
+  path when it leaves the image, back to the front once it is lost;
+- motion.py: 6. Move, the turn itself: smooth, and the body after the head
+  when the turn is large;
 - vision_loop.py and control_loop.py: the two threads that run all this;
 - poses.py: where the head was, measured, so each image is placed right;
 - frames.py: the math to go from image pixels to the room and back;
