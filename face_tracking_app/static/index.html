@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Face Tracking App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <h1>Face Tracking</h1>
+
+    <section class="card">
+        <div id="status-line" class="status">Connecting…</div>
+        <dl id="status-details"></dl>
+        <label class="switch">
+            <input type="checkbox" id="pause-checkbox">
+            Pause tracking
+        </label>
+    </section>
+
+    <section class="card">
+        <h2>Tuning</h2>
+        <p class="hint">Changes apply at once, until the app restarts. Each value is explained in
+            <code>settings.py</code>.</p>
+        <form id="settings-form"></form>
+        <div class="buttons">
+            <button type="button" id="save-btn">Apply</button>
+            <button type="button" id="reset-btn" class="secondary">Back to defaults</button>
+        </div>
+        <div id="settings-message" class="hint"></div>
+    </section>
+
+    <script src="/static/main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,359 @@
+"""The tracker: one face followed from image to image, and when it appears and leaves.
+
+The textbook tracking loop, for each image:
+- Step 1 - Predict, Step 2 - Search, Step 3 - Detect: vision.py.
+- Step 4 - Associate: where the face tracked should be now, from its speed;
+  a face seen near it is the same face (FaceTracker._associate).
+- Step 5 - Correct: the track moves toward that face (FaceFilter.update).
+
+Then FacePresence decides, despite the face finder's flickers, when a face
+appeared and when it left, and writes it in TrackingFacts for the control loop.
+
+Ported from Reachy Alive v1.4.0 (perception/vision/face_tracker.py,
+face_presence_detector.py and state/vision_facts.py).
+"""
+
+import logging
+import threading
+from dataclasses import dataclass, replace
+
+import numpy as np
+
+from face_tracking_app.frames import angle_between_rad, camera_to_world, image_to_camera
+from face_tracking_app.settings import SettingsStore
+from face_tracking_app.vision import AVERAGE_FACE_WIDTH_M, FaceDetection, ImageFaces
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class FaceTrack:
+    """A face tracked over several images: where it is, and how fast it moves.
+
+    Positions are where its nose is, in the world frame (frames.py), in meters.
+
+    Attributes:
+        perceived_at: When the latest image it was seen in was taken (time.monotonic()).
+        position_world_m: Where it was then, smoothed: (x ahead, y left, z up).
+        velocity_world_m_s: How fast it moves along x, y and z, in meters per second.
+    """
+
+    perceived_at: float
+    position_world_m: tuple[float, float, float]
+    velocity_world_m_s: tuple[float, float, float]
+
+    @property
+    def distance_m(self) -> float:
+        """Return how far the face is from the neutral head."""
+        return float(np.linalg.norm(self.position_world_m))
+
+    def position_world_m_at(self, at: float) -> tuple[float, float, float]:
+        """Return where the face will be at `at` (time.monotonic()), if it keeps its speed."""
+        elapsed_s = at - self.perceived_at
+        return tuple(
+            float(position_m + speed_m_s * elapsed_s)
+            for position_m, speed_m_s in zip(
+                self.position_world_m, self.velocity_world_m_s, strict=True
+            )
+        )
+
+
+class FaceFilter:
+    """An alpha-beta filter on the face's position in the world frame.
+
+    Each image, it predicts where the face should be from its speed, then
+    moves the position by `alpha` of the gap to the face seen, and the speed by
+    `beta` of it. A face seen farther than `gate_m` from the prediction is
+    skipped once; seen there again, the filter starts over from it.
+    """
+
+    def __init__(self, settings: SettingsStore) -> None:
+        """Start with no face."""
+        self._settings = settings
+        self.forget()
+
+    def forget(self) -> None:
+        """Forget the face tracked: the next one starts over."""
+        self._track: FaceTrack | None = None
+        self._skipped_previous = False
+
+    def predicted_position_world_m_at(self, at: float) -> tuple[float, float, float] | None:
+        """Return where the face tracked should be at `at`, in the world frame, or None."""
+        return None if self._track is None else self._track.position_world_m_at(at)
+
+    def update(
+        self,
+        nose_world_m: tuple[float, float, float],
+        predicted_world_m: tuple[float, float, float] | None,
+        perceived_at: float,
+    ) -> FaceTrack:
+        """Take in the face seen in the image taken at perceived_at, and return its track."""
+        if self._track is None or predicted_world_m is None:
+            return self._start(nose_world_m, perceived_at)
+        predicted = np.array(predicted_world_m)
+        residual_m = np.array(nose_world_m) - predicted
+        if np.linalg.norm(residual_m) > self._settings.get().gate_m:
+            return self._skip_or_restart(nose_world_m, perceived_at)
+        return self._correct(predicted, residual_m, perceived_at)
+
+    def _start(self, nose_world_m: tuple[float, float, float], perceived_at: float) -> FaceTrack:
+        """Start tracking from the face seen, still."""
+        self._track = FaceTrack(
+            perceived_at=perceived_at,
+            position_world_m=tuple(float(m) for m in nose_world_m),
+            velocity_world_m_s=(0.0, 0.0, 0.0),
+        )
+        self._skipped_previous = False
+        return self._track
+
+    def _skip_or_restart(
+        self, nose_world_m: tuple[float, float, float], perceived_at: float
+    ) -> FaceTrack:
+        """Skip a face far from the prediction once; start over from it the second time."""
+        if self._skipped_previous:
+            return self._start(nose_world_m, perceived_at)
+        self._skipped_previous = True
+        return self._track
+
+    def _correct(
+        self, predicted_world_m: np.ndarray, residual_m: np.ndarray, perceived_at: float
+    ) -> FaceTrack:
+        """Move the prediction and the speed toward the face seen, by alpha and beta."""
+        settings = self._settings.get()
+        dt_s = perceived_at - self._track.perceived_at
+        if dt_s <= 0.0:
+            # An image no newer than the track (a clock that did not move):
+            # nothing to learn, and no division by zero. A camera frame read
+            # twice still counts as a new image, its time read from the clock.
+            return self._track
+        position_world_m = predicted_world_m + settings.alpha * residual_m
+        velocity_world_m_s = (
+            np.array(self._track.velocity_world_m_s) + settings.beta / dt_s * residual_m
+        )
+        self._track = FaceTrack(
+            perceived_at=perceived_at,
+            position_world_m=tuple(float(m) for m in position_world_m),
+            velocity_world_m_s=tuple(float(m_s) for m_s in velocity_world_m_s),
+        )
+        self._skipped_previous = False
+        return self._track
+
+
+class FaceTracker:
+    """Tracks one face from image to image: associate, then correct.
+
+    Until the face is confirmed (in view), it takes the nearest face; then
+    only the one within `same_face_deg` of the prediction: another face is not it.
+    """
+
+    def __init__(self, settings: SettingsStore) -> None:
+        """Start with no face tracked."""
+        self._settings = settings
+        self._filter = FaceFilter(settings)
+
+    def forget(self) -> None:
+        """Forget the face tracked: the next one starts over."""
+        self._filter.forget()
+
+    def track(
+        self,
+        noses_world_m: list[tuple[float, float, float]],
+        perceived_at: float,
+        is_confirmed: bool,
+    ) -> FaceTrack | None:
+        """Track the face through one image; return its track, or None if it isn't seen.
+
+        Args:
+            noses_world_m: Where the nose of each face seen is, in the world frame, nearest first.
+            perceived_at: When the image was taken (time.monotonic()).
+            is_confirmed: Whether the face tracked is in view: only then must
+                a face be the same one to be taken.
+        """
+        # Step 4 - Associate
+        predicted_world_m = self._filter.predicted_position_world_m_at(perceived_at)
+        nose_world_m = self._associate(noses_world_m, predicted_world_m, is_confirmed)
+        if nose_world_m is None:
+            return None
+
+        # Step 5 - Correct
+        return self._filter.update(nose_world_m, predicted_world_m, perceived_at)
+
+    def _associate(self, noses_world_m, predicted_world_m, is_confirmed: bool):
+        """Return the nose seen that is the face tracked, or None.
+
+        Until the face is confirmed, the nearest; then the one nearest where it
+        should be now, within same_face_deg.
+        """
+        if is_confirmed and predicted_world_m is not None:
+            same_face_deg = self._settings.get().same_face_deg
+            noses_world_m = sorted(
+                (
+                    nose
+                    for nose in noses_world_m
+                    if _angle_deg(nose, predicted_world_m) <= same_face_deg
+                ),
+                key=lambda nose: _angle_deg(nose, predicted_world_m),
+            )
+        return noses_world_m[0] if noses_world_m else None
+
+
+def _angle_deg(nose_world_m, other_world_m) -> float:
+    """Return the angle between two faces, seen from the neutral head, in degrees."""
+    return float(np.degrees(angle_between_rad(nose_world_m, other_world_m)))
+
+
+@dataclass(frozen=True)
+class TrackingSnapshot:
+    """What the tracker knows, at one moment.
+
+    Nothing is cleared: each field says what last happened.
+
+    Attributes:
+        is_face_in_view: Whether a face is in view: between its appearance and its loss.
+        last_face_appeared_at: When the last face to appear appeared, or None.
+        last_face_loss_confirmed_at: When the tracker was last sure a face had
+            left, or None; at least disappear_after_s after it was last seen.
+        last_face_track: The track of the face last seen, or None. Its
+            perceived_at is when a face was last seen.
+        last_image_at: When the last image judged was taken, or None. Later
+            than last_face_track.perceived_at when that image did not have the face.
+        images_per_s: How many images the tracker judged per second, lately.
+    """
+
+    is_face_in_view: bool = False
+    last_face_appeared_at: float | None = None
+    last_face_loss_confirmed_at: float | None = None
+    last_face_track: FaceTrack | None = None
+    last_image_at: float | None = None
+    images_per_s: float = 0.0
+
+
+class TrackingFacts:
+    """What the tracker knows, shared between the vision thread and the control loop.
+
+    Written by FacePresence only. Each write builds a new TrackingSnapshot under
+    the lock, whole: a reader never sees a face that appeared without its track.
+    """
+
+    def __init__(self) -> None:
+        """Start with no face seen."""
+        self._lock = threading.Lock()
+        self._snapshot = TrackingSnapshot()
+
+    def snapshot(self) -> TrackingSnapshot:
+        """Return what the tracker knows now, frozen."""
+        with self._lock:
+            return self._snapshot
+
+    def write(self, **changes) -> None:
+        """Change some fields of the snapshot, all at once."""
+        with self._lock:
+            self._snapshot = replace(self._snapshot, **changes)
+
+
+class FacePresence:
+    """Decides when a face appears and leaves, despite the face finder's flickers.
+
+    A face appears once seen without a break for appear_after_s, and leaves once
+    unseen for disappear_after_s. The facts keep when it was really first and
+    last seen: the delays only make the tracker sure. A face counts as seen
+    from start_score; once in view, from end_score.
+    """
+
+    def __init__(self, facts: TrackingFacts, settings: SettingsStore) -> None:
+        """Start with no face in view."""
+        self._facts = facts
+        self._settings = settings
+        self._tracker = FaceTracker(settings)
+        self.forget()
+
+    @property
+    def is_in_view(self) -> bool:
+        """Return whether a face is in view."""
+        return self._in_view
+
+    def forget(self) -> None:
+        """Forget the face in view, without recording that it left: the app stopped looking."""
+        self._in_view = False
+        self._first_seen_at: float | None = None
+        self._unseen_started_at: float | None = None
+        self._tracker.forget()
+        self._facts.write(is_face_in_view=False)
+
+    def update(self, image: ImageFaces, T_world_head: np.ndarray) -> None:  # noqa: N803
+        """Track the face through one image, placed with the head pose of when it was taken."""
+        settings = self._settings.get()
+        perceived_at = image.perceived_at
+        min_score = settings.end_score if self._in_view else settings.start_score
+        # Where each face's nose is in the world, nearest first: vision sorts them.
+        noses_world_m = [
+            nose_world_m(face, image, T_world_head)
+            for face in image.faces
+            if face.score >= min_score
+        ]
+        noses_world_m = [
+            nose for nose in noses_world_m if np.linalg.norm(nose) <= settings.max_face_distance_m
+        ]
+        track = self._tracker.track(noses_world_m, perceived_at, self._in_view)
+        if track is not None:
+            self._on_face_seen(perceived_at, track)
+        else:
+            self._on_no_face(perceived_at)
+        self._facts.write(last_image_at=perceived_at)
+
+    def _on_face_seen(self, perceived_at: float, track: FaceTrack) -> None:
+        """Note a face seen at perceived_at: it appears once seen long enough."""
+        if self._first_seen_at is None:
+            self._first_seen_at = perceived_at
+        self._unseen_started_at = None
+        seen_long_enough = perceived_at - self._first_seen_at >= self._settings.get().appear_after_s
+        if self._in_view:
+            self._facts.write(last_face_track=track)
+        elif seen_long_enough:
+            self._in_view = True
+            self._facts.write(
+                is_face_in_view=True,
+                last_face_appeared_at=self._first_seen_at,
+                last_face_track=track,
+            )
+            logger.info("Face appeared, %.1f m away", track.distance_m)
+
+    def _on_no_face(self, perceived_at: float) -> None:
+        """Note that no face is seen at perceived_at.
+
+        A face seen too briefly to count yet is forgotten: it must be seen anew,
+        without a break. A face in view leaves once unseen long enough.
+        """
+        if not self._in_view:
+            self._first_seen_at = None
+            self._tracker.forget()
+            return
+        if self._unseen_started_at is None:
+            self._unseen_started_at = perceived_at
+        unseen_s = perceived_at - self._unseen_started_at
+        if unseen_s >= self._settings.get().disappear_after_s:
+            self._in_view = False
+            self._first_seen_at = None
+            self._unseen_started_at = None
+            self._tracker.forget()
+            self._facts.write(is_face_in_view=False, last_face_loss_confirmed_at=perceived_at)
+            logger.info("Face lost")
+
+
+def nose_world_m(
+    face: FaceDetection,
+    image: ImageFaces,
+    T_world_head: np.ndarray,  # noqa: N803
+) -> tuple[float, float, float]:
+    """Return where the nose of a face found in the image is, in the world frame.
+
+    Its distance comes from the face's width (AVERAGE_FACE_WIDTH_M): right to
+    within about 20 %.
+    """
+    camera = image.camera
+    distance_m = camera.distance_of(face.box.width_px, AVERAGE_FACE_WIDTH_M)
+    nose_x_px, nose_y_px = face.nose_image_px
+    nose_camera_m = image_to_camera(
+        nose_x_px, nose_y_px, distance_m, camera.width_px, camera.height_px, camera.focal_px
+    )
+    return tuple(float(m) for m in camera_to_world(nose_camera_m, T_world_head))
