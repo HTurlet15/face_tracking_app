@@ -231,6 +231,40 @@ section + section {
 	font-weight: 600;
 }
 
+/* Above the title: a small link to Reachy Alive, where this face tracking comes from. */
+
+.from-alive {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin-bottom: 1.25rem;
+	padding: 0.3rem 0.35rem 0.3rem 0.9rem;
+	border-radius: 999px;
+	background: var(--paper);
+	box-shadow: inset 0 0 0 1px var(--line), 0 0.4rem 1rem -0.6rem rgba(30, 27, 51, 0.25);
+	color: var(--muted);
+	font-size: 0.92rem;
+	text-decoration: none;
+}
+
+.from-alive-action {
+	flex-shrink: 0;
+	white-space: nowrap;
+	padding: 0.2rem 0.75rem;
+	border-radius: 999px;
+	background: var(--accent);
+	color: #fff;
+	font-weight: 600;
+}
+
+.from-alive:hover .from-alive-action {
+	background: var(--accent-ink);
+}
+
+.from-alive:hover .from-alive-label {
+	color: var(--ink);
+}
+
 /* The hero's clip: the robot on a desk, its head turned to the person there. */
 
 .hero-clip {
@@ -510,6 +544,10 @@ section.pieces + section {
 	.hero {
 		grid-template-columns: 1fr;
 		padding-top: 3rem;
+	}
+
+	.from-alive {
+		font-size: 0.85rem;
 	}
 
 	.chapters,
