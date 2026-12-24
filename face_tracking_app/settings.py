@@ -31,7 +31,7 @@ class TrackingSettings:
     # 40 ms of work each on the robot).
     search_period_s: float = 0.2
 
-    # --- 2. Place: from a pixel to a place in the room (tracker.py, poses.py) ---
+    # --- 2. Place: from a pixel to a place in the room (tracking/place.py) ---
     # How old an image is when it arrives. Tuned on the robot: 0.05, 0.1 and
     # 0.15 s tried.
     image_age_s: float = 0.05

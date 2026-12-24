@@ -13,9 +13,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from face_tracking_app.frames import direction_of
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FaceTrack, TrackingSnapshot
+from face_tracking_app.tracking.place import direction_of
 
 logger = logging.getLogger(__name__)
 

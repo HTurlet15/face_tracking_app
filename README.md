@@ -86,14 +86,14 @@ flowchart LR
         aim --> motion["motion.py<br/>6 · Move: smooth turn"]
     end
     motion -->|"set_target()"| motors(["Robot motors"])
-    control_loop -.->|"head pose measured"| poses[("poses.py")]
+    control_loop -.->|"head pose measured"| poses[("tracking/place.py")]
     poses -.->|"pose at the image's instant"| vision_loop
 ```
 
 Three files are left out of the diagram to keep it readable: `main.py`
 builds every part, starts both threads and serves the app's page;
-`settings.py` is read by every step; and `frames.py` holds the math to go from
-image pixels to the room and back.
+`settings.py` is read by every step; and `frames.py` holds the rotations that
+turn the head toward a direction.
 
 ### 1. Detect: find the face
 
@@ -107,7 +107,7 @@ pixel in 4 of the camera's 1280 x 720), 5 times a second.
 `tracker.py` turns each face into a place in the room: a **direction** from
 the nose, and a **distance** from the width of the face. The camera is in
 the head, and the head moves, so each image is placed with the head pose
-**measured** when it was taken (`poses.py` keeps the last 3 seconds), never
+**measured** when it was taken (`tracking/place.py` keeps the last 3 seconds), never
 the pose sent: trust what is measured, not what was asked.
 
 ### 3. Search: look faster by looking at less

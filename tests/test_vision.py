@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from face_tracking_app.frames import camera_to_world, image_to_camera
+from face_tracking_app.tracking.place import camera_to_world, image_to_camera
 from face_tracking_app.vision import FaceSearch, ImageBox
 from tests.conftest import FakeCamera, ScriptedFinder, found_face
 

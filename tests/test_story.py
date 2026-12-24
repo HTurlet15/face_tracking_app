@@ -11,11 +11,15 @@ import pytest
 
 from face_tracking_app.aim import FaceFollower
 from face_tracking_app.control_loop import ControlLoop
-from face_tracking_app.frames import camera_to_image, world_to_camera
 from face_tracking_app.motion import Motion
-from face_tracking_app.poses import PoseHistory
 from face_tracking_app.tracker import FacePresence, TrackingFacts
-from face_tracking_app.vision import AVERAGE_FACE_WIDTH_M, FaceSearch
+from face_tracking_app.tracking.place import (
+    AVERAGE_FACE_WIDTH_M,
+    PoseHistory,
+    camera_to_image,
+    world_to_camera,
+)
+from face_tracking_app.vision import FaceSearch
 from face_tracking_app.vision_loop import VisionLoop
 from tests.conftest import FakeCamera, FakeRobot, found_face
 

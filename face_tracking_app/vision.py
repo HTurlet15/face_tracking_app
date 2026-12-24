@@ -69,18 +69,12 @@ from typing import Protocol
 
 import numpy as np
 
-from face_tracking_app.frames import camera_to_image, world_to_camera
 from face_tracking_app.settings import TrackingSettings
-
-# The average width of a face, as the face finder boxes it. A face's distance
-# is computed from it; checked against a tape measure from 0.5 to 2.5 m.
-# Faces differ by about 20 % in width, so the distance can be off by as much.
-# Known issue: the true average is about 0.161 m. 0.195 makes up for a focal
-# length that SDK 1.16 reports too short (fixed in pollen-robotics/reachy_mini
-# PR #1610): distances are right, but directions are about 20 % too large.
-# Switch to 0.161 with the SDK version that has the fix (see the article,
-# chapter 2).
-AVERAGE_FACE_WIDTH_M = 0.195
+from face_tracking_app.tracking.place import (
+    AVERAGE_FACE_WIDTH_M,
+    camera_to_image,
+    world_to_camera,
+)
 
 # A face predicted nearer than this to the camera, or behind it, can't be
 # drawn in the image: the whole image is searched instead.
@@ -298,10 +292,6 @@ class SmallImage:
     width_px: int
     height_px: int
     focal_px: float
-
-    def distance_of(self, width_px: float, real_width_m: float) -> float:
-        """Return how far an object real_width_m wide is, if it spans width_px."""
-        return self.focal_px * real_width_m / width_px
 
 
 @dataclass(frozen=True)

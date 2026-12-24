@@ -16,8 +16,8 @@ from reachy_mini import ReachyMini
 
 from face_tracking_app.aim import FaceFollower
 from face_tracking_app.motion import Motion, RobotCommand
-from face_tracking_app.poses import PoseHistory
 from face_tracking_app.tracker import TrackingFacts
+from face_tracking_app.tracking.place import PoseHistory
 
 logger = logging.getLogger(__name__)
 

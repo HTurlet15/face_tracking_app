@@ -18,9 +18,8 @@ import time
 import numpy as np
 import pytest
 
-from face_tracking_app.frames import camera_to_image, world_to_camera
 from face_tracking_app.main import FaceTrackingApp
-from face_tracking_app.vision import AVERAGE_FACE_WIDTH_M
+from face_tracking_app.tracking.place import AVERAGE_FACE_WIDTH_M, camera_to_image, world_to_camera
 from tests.conftest import FakeCamera, found_face
 
 PERSON_YAW_DEG = 25.0

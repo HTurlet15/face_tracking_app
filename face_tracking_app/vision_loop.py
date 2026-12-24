@@ -13,9 +13,9 @@ from collections import deque
 from collections.abc import Callable
 from typing import Any
 
-from face_tracking_app.poses import PoseHistory
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FacePresence, TrackingFacts
+from face_tracking_app.tracking.place import PoseHistory
 from face_tracking_app.vision import FaceSearch
 
 logger = logging.getLogger(__name__)

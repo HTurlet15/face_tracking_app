@@ -157,7 +157,7 @@ class RobotCommand:
     """What the robot is sent on one tick.
 
     Attributes:
-        T_world_head: The head's 4x4 pose in the world frame (frames.py).
+        T_world_head: The head's 4x4 pose in the world frame (tracking/place.py).
         antennas_rad: Antenna angles, right then left.
         body_yaw_world_rad: Where the body faces, left of the robot's front.
     """

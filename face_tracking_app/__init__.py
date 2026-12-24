@@ -7,15 +7,16 @@ How one image becomes a head move, file by file, with the chapters of the
 face tracking article (hugoturlet.com/blog):
 - vision.py: 3. Search (a small square around the face, or the whole image)
   and 1. Detect (find the faces with YuNet);
-- tracker.py: 2. Place (each face in the room), 4. Associate (which face is
+- tracker.py: 2. Place (each face in the room, with tracking/place.py), 4. Associate (which face is
   mine?) and 5. Predict and correct (the alpha-beta filter);
 - aim.py: 6. Move, where to look: a little below the face, coasting along its
   path when it leaves the image, back to the front once it is lost;
 - motion.py: 6. Move, the turn itself: smooth, and the body after the head
   when the turn is large;
 - vision_loop.py and control_loop.py: the two threads that run all this;
-- poses.py: where the head was, measured, so each image is placed right;
-- frames.py: the math to go from image pixels to the room and back;
+- tracking/place.py: 2. Place on its own, reusable as is: from a pixel to the
+  room, with where the head was, measured, when the image was taken;
+- frames.py: the rotations to turn the head toward a direction;
 - settings.py: every value you may want to tune, in one place, editable live
   from the app's page;
 - main.py: the app itself, which builds all the parts and serves the page.

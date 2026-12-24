@@ -1,11 +1,10 @@
 """The tracker: one face followed from image to image, and when it is present or lost.
 
-It holds three chapters of the face tracking article (1. Detect and
+It uses or holds three chapters of the face tracking article (1. Detect and
 3. Search are in vision.py, 6. Move in aim.py and motion.py):
 
-- **2. Place:** from a pixel to a place in the room. Each nose goes to the
-  world frame with the head pose *measured* when the image was taken
-  (nose_world_m, with poses.py): trust what is measured, not what was asked.
+- **2. Place:** each nose goes to the room with the head pose *measured*
+  when the image was taken (tracking/place.py, face_position_m).
 - **4. Associate:** which face is mine? Two thresholds, enter_score to enter
   and stay_score to stay (FacePresence.update), and the same face is in the
   same place: within same_face_within_deg of where it is expected
@@ -29,9 +28,9 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from face_tracking_app.frames import angle_between_rad, camera_to_world, image_to_camera
 from face_tracking_app.settings import SettingsStore
-from face_tracking_app.vision import AVERAGE_FACE_WIDTH_M, FaceDetection, FacesInImage
+from face_tracking_app.tracking.place import angle_between_rad, face_position_m
+from face_tracking_app.vision import FaceDetection, FacesInImage
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +39,7 @@ logger = logging.getLogger(__name__)
 class FaceTrack:
     """A face tracked over several images: where it is, and how fast it moves.
 
-    Positions are where its nose is, in the world frame (frames.py), in meters.
+    Positions are where its nose is, in the world frame (tracking/place.py), in meters.
 
     Attributes:
         perceived_at: When the latest image it was seen in was taken (time.monotonic()).
@@ -375,20 +374,12 @@ def nose_world_m(
     image: FacesInImage,
     T_world_head: np.ndarray,
 ) -> tuple[float, float, float]:
-    """Return where the nose of a face found in the image is, in the world frame.
-
-    Its distance comes from the face's width (AVERAGE_FACE_WIDTH_M): right to
-    within about 20 %.
-    """
+    """Return where the nose of a face found in the image is, in the world frame."""
     small_image = image.small_image
-    distance_m = small_image.distance_of(face.box.width_px, AVERAGE_FACE_WIDTH_M)
-    nose_x_px, nose_y_px = face.nose_image_px
-    nose_camera_m = image_to_camera(
-        nose_x_px,
-        nose_y_px,
-        distance_m,
-        small_image.width_px,
-        small_image.height_px,
+    return face_position_m(
+        face.nose_image_px,
+        face.box.width_px,
+        (small_image.width_px, small_image.height_px),
         small_image.focal_px,
+        T_world_head,
     )
-    return tuple(float(m) for m in camera_to_world(nose_camera_m, T_world_head))

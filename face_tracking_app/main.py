@@ -17,9 +17,9 @@ from reachy_mini import ReachyMini, ReachyMiniApp
 from face_tracking_app.aim import FaceFollower
 from face_tracking_app.control_loop import ControlLoop
 from face_tracking_app.motion import Motion
-from face_tracking_app.poses import PoseHistory
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FacePresence, TrackingFacts
+from face_tracking_app.tracking.place import PoseHistory
 from face_tracking_app.vision import FaceFinder, FaceSearch
 from face_tracking_app.vision_loop import VisionLoop
 
