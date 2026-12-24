@@ -335,11 +335,6 @@ class Motion:
             )
 
 
-def _still(angle_rad: float = 0.0) -> Turn:
-    """Return a turn that holds angle_rad."""
-    return Turn(from_rad=angle_rad, to_rad=angle_rad, started_at=0.0, duration_s=0.0)
-
-
 # --- Rotations, to turn the head pose toward a direction ---------------------------------------
 
 
