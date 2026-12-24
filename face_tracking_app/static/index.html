@@ -1,36 +1,129 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Face Tracking App</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" />
+    <link rel="stylesheet" href="/static/style.css" />
 </head>
 
 <body>
-    <h1>Face Tracking</h1>
+    <main>
+        <header>
+            <h1>Face Tracking</h1>
+            <p>See where the robot thinks your face is, pause it, and tune every value while it runs.</p>
+        </header>
 
-    <section class="card">
-        <div id="status-line" class="status">Connecting…</div>
-        <dl id="status-details"></dl>
-        <label class="switch">
-            <input type="checkbox" id="pause-checkbox">
-            Pause tracking
-        </label>
-    </section>
-
-    <section class="card">
-        <h2>Tuning</h2>
-        <p class="hint">Changes apply at once, until the app restarts. Each value is explained in
-            <code>settings.py</code>.</p>
-        <form id="settings-form"></form>
-        <div class="buttons">
-            <button type="button" id="save-btn">Apply</button>
-            <button type="button" id="reset-btn" class="secondary">Back to defaults</button>
+        <div class="tabs" role="tablist" aria-label="Sections">
+            <button type="button" role="tab" id="tab-live" aria-controls="panel-live" aria-selected="true">
+                Live
+            </button>
+            <button type="button" role="tab" id="tab-tuning" aria-controls="panel-tuning" aria-selected="false"
+                tabindex="-1">
+                Tuning
+            </button>
         </div>
-        <div id="settings-message" class="hint"></div>
-    </section>
+
+        <section id="panel-live" role="tabpanel" aria-labelledby="tab-live">
+            <div class="live-head">
+                <p id="status-line" class="state state-waiting" role="status">Waiting for the app…</p>
+                <label class="switch">
+                    <input type="checkbox" id="pause-checkbox" />
+                    <span class="switch-track" aria-hidden="true"></span>
+                    Pause tracking
+                </label>
+            </div>
+
+            <figure class="radar-box">
+                <svg id="radar" class="radar" viewBox="-110 -10 220 120" role="img"
+                    aria-label="Seen from above: the robot at the bottom, the face where the robot places it">
+                    <!-- Distance rings, every 0.5 m up to 2 m (50 units a metre). -->
+                    <g class="rings">
+                        <path d="M -25 100 A 25 25 0 0 1 25 100" />
+                        <path d="M -50 100 A 50 50 0 0 1 50 100" />
+                        <path d="M -75 100 A 75 75 0 0 1 75 100" />
+                        <path d="M -100 100 A 100 100 0 0 1 100 100" />
+                    </g>
+                    <g class="ring-labels">
+                        <text x="27" y="98">0.5 m</text>
+                        <text x="52" y="98">1 m</text>
+                        <text x="77" y="98">1.5 m</text>
+                        <text x="102" y="98">2 m</text>
+                    </g>
+                    <g id="face-mark" class="face-mark" visibility="hidden">
+                        <line id="face-line" x1="0" y1="100" x2="0" y2="50" />
+                        <circle id="face-dot" cx="0" cy="50" r="5" />
+                    </g>
+                    <g class="robot" transform="translate(0 100)">
+                        <circle r="7" />
+                        <path d="M -4 -5 L 0 -11 L 4 -5 Z" />
+                    </g>
+                </svg>
+                <figcaption>Seen from above. The dot is where the robot places your face, in the room.</figcaption>
+            </figure>
+
+            <dl class="facts">
+                <div>
+                    <dt>Distance</dt>
+                    <dd id="fact-distance">–</dd>
+                </div>
+                <div>
+                    <dt>Direction</dt>
+                    <dd id="fact-direction">–</dd>
+                </div>
+                <div>
+                    <dt>Images a second</dt>
+                    <dd id="fact-rate">–</dd>
+                </div>
+            </dl>
+
+            <div class="camera-card">
+                <div class="camera-head">
+                    <h2>Live camera</h2>
+                    <label class="switch">
+                        <input type="checkbox" id="camera-checkbox" />
+                        <span class="switch-track" aria-hidden="true"></span>
+                        Show
+                    </label>
+                </div>
+                <p class="warning">
+                    Showing the camera makes the robot work harder, and can slow the tracking down.
+                    It's off by default, and turns itself off a few seconds after you close the page.
+                </p>
+                <figure id="camera-view" class="camera-view" hidden>
+                    <div class="camera-frame">
+                        <img id="camera-image" alt="What the face model searches: the robot's camera, shrunk" />
+                        <svg id="camera-overlay" class="camera-overlay" viewBox="0 0 320 180"
+                            preserveAspectRatio="none" aria-hidden="true"></svg>
+                    </div>
+                    <figcaption>
+                        The small image the face model searches.
+                        <span class="key key-square">The square searched</span>
+                        <span class="key key-face">Each face found, with its score</span>
+                    </figcaption>
+                </figure>
+                <p id="camera-status" class="status" role="status"></p>
+            </div>
+        </section>
+
+        <section id="panel-tuning" role="tabpanel" aria-labelledby="tab-tuning" hidden>
+            <p class="hint">
+                Grouped by the article's six chapters. Changes apply as soon as you press Apply,
+                until the app restarts. Each value is explained in <code>settings.py</code>.
+            </p>
+            <form id="settings-form"></form>
+            <div class="buttons">
+                <button type="button" id="save-btn" class="primary">Apply</button>
+                <button type="button" id="reset-btn" class="quiet">Back to defaults</button>
+                <p id="settings-message" class="status" role="status"></p>
+            </div>
+        </section>
+    </main>
 
     <script src="/static/main.js"></script>
 </body>

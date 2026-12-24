@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 from reachy_mini import ReachyMini, ReachyMiniApp
 
+from face_tracking_app.camera_view import CameraView
 from face_tracking_app.control_loop import ControlLoop
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FaceTracker, TrackingFacts
@@ -30,6 +31,12 @@ class PauseRequest(BaseModel):
     paused: bool
 
 
+class CameraRequest(BaseModel):
+    """The page's live camera switch."""
+
+    on: bool
+
+
 class FaceTrackingApp(ReachyMiniApp):
     """Reachy Mini follows a face with its head."""
 
@@ -44,6 +51,7 @@ class FaceTrackingApp(ReachyMiniApp):
         facts = TrackingFacts()
         poses = PoseHistory()
         paused = threading.Event()
+        camera_view = CameraView()
 
         vision_loop = VisionLoop(
             camera=self._camera(reachy_mini),
@@ -53,11 +61,12 @@ class FaceTrackingApp(ReachyMiniApp):
             poses=poses,
             settings=settings,
             paused=paused,
+            camera_view=camera_view,
         )
         control_loop = ControlLoop(settings, facts, poses)
 
         if self.settings_app is not None:
-            add_routes(self.settings_app, settings, facts, paused)
+            add_routes(self.settings_app, settings, facts, paused, camera_view)
 
         ready = threading.Event()
         vision_thread = threading.Thread(
@@ -92,8 +101,14 @@ class FaceTrackingApp(ReachyMiniApp):
         return reachy_mini.media
 
 
-def add_routes(app, settings: SettingsStore, facts: TrackingFacts, paused: threading.Event) -> None:
-    """Add the page's routes: what the tracker sees, the pause switch, and the tuning.
+def add_routes(
+    app,
+    settings: SettingsStore,
+    facts: TrackingFacts,
+    paused: threading.Event,
+    camera_view: CameraView | None = None,
+) -> None:
+    """Add the page's routes: what the tracker sees, the pause switch, the live camera, the tuning.
 
     They run in the web server's thread: they read the facts and change the
     settings, never touching the robot. The server starts before run(), so
@@ -121,6 +136,20 @@ def add_routes(app, settings: SettingsStore, facts: TrackingFacts, paused: threa
         else:
             paused.clear()
         return {"paused": paused.is_set()}
+
+    @app.post("/camera")
+    def switch_camera(request: CameraRequest) -> dict:
+        if camera_view is None:
+            raise HTTPException(status_code=404, detail="No live camera in this app")
+        camera_view.switch(request.on)
+        return {"on": camera_view.is_on()}
+
+    @app.get("/camera/latest")
+    def latest_camera_image() -> dict:
+        latest = None if camera_view is None else camera_view.latest()
+        if latest is None:
+            raise HTTPException(status_code=404, detail="No image yet")
+        return latest
 
     @app.get("/settings")
     def get_settings() -> dict:

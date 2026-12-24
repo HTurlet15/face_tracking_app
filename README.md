@@ -56,8 +56,11 @@ internet once, to download the face model.
 5. You leave: it looks along your path for half a second, then, after about
    a second, back to the front.
 
-The app's page (`http://reachy-mini.local:8042` on a Wireless) shows what the
-tracker sees, has a pause switch, and lets you change every setting live.
+The app's page (`http://reachy-mini.local:8042` on a Wireless) shows, seen
+from above, where the robot places your face, has a pause switch, and lets
+you change every setting live. It can also show the camera live, with the
+square searched and each face found drawn on it. That's off by default:
+showing it makes the robot work harder and can slow the tracking down.
 
 ## How it works, step by step
 

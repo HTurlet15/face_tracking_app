@@ -1,85 +1,536 @@
+/* The app's page. Same family as the Space's page and Reachy Alive's app page. */
+
+:root {
+    --ink: #1e1b33;
+    --muted: #5f5b73;
+    --line: #ebe8f1;
+    --paper: #fff;
+    --accent: #e97b12;
+    --accent-ink: #b85a00;
+    --accent-soft: #fff4e6;
+    --good: #2f8a4a;
+    --good-soft: #e8f6ec;
+
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, monospace;
+
+    --radius: 0.9rem;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
-    font-family: sans-serif;
-    margin: 0 auto;
-    padding: 16px;
-    max-width: 640px;
-}
-
-.card {
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 16px;
-    margin-bottom: 16px;
-}
-
-.status {
-    font-size: 1.3rem;
-    font-weight: bold;
-}
-
-dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 4px 16px;
-}
-
-dd {
     margin: 0;
-}
-
-.switch {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-}
-
-#settings-form {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-}
-
-#settings-form label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    font-family: monospace;
-}
-
-.setting .hint {
-    margin: 2px 0 0;
-    font-size: 0.85rem;
-}
-
-#settings-form input {
-    width: 7rem;
-    min-height: 36px;
-}
-
-.buttons {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-button {
-    min-height: 44px;
-    padding: 0 16px;
-    border: none;
-    border-radius: 6px;
-    background-color: #3498db;
-    color: white;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
     font-size: 1rem;
-    cursor: pointer;
+    line-height: 1.5;
 }
 
-button.secondary {
-    background-color: #888;
+main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 3rem;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0 0 0.5rem;
+}
+
+h1 {
+    font-size: 1.9rem;
+    letter-spacing: -0.01em;
+}
+
+header p {
+    margin: 0;
+    color: var(--muted);
+}
+
+code {
+    font-family: var(--font-code);
+    font-size: 0.88em;
 }
 
 .hint {
-    color: #666;
+    margin: 0 0 1rem;
+    color: var(--muted);
+}
+
+/* Feedback lines keep their height, so the page doesn't jump when they fill. */
+.status {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--muted);
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Tabs */
+
+.tabs {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 1.75rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+    padding: 0.6rem 0;
+    border: none;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    color: var(--muted);
+    font: 700 1.1rem var(--font-display);
+    cursor: pointer;
+}
+
+.tabs button:hover {
+    color: var(--ink);
+}
+
+.tabs button[aria-selected="true"] {
+    border-bottom-color: var(--accent);
+    color: var(--ink);
+}
+
+[role="tabpanel"] {
+    margin-top: 1.5rem;
+}
+
+/* Live: the state, the pause switch, the view from above, three facts. */
+
+.live-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.state {
+    margin: 0;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.state::before {
+    content: "";
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: 0.05rem;
+}
+
+.state-following {
+    background: var(--good-soft);
+    color: var(--good);
+}
+
+.state-looking {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.state-paused,
+.state-waiting {
+    background: var(--line);
+    color: var(--muted);
+}
+
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.switch input {
+    position: absolute;
+    opacity: 0;
+}
+
+.switch-track {
+    position: relative;
+    width: 2.6rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    background: var(--line);
+    transition: background 0.15s;
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: 0 1px 3px rgba(30, 27, 51, 0.3);
+    transition: transform 0.15s;
+}
+
+.switch input:checked + .switch-track {
+    background: var(--accent);
+}
+
+.switch input:checked + .switch-track::after {
+    transform: translateX(1.1rem);
+}
+
+.switch input:focus-visible + .switch-track {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.radar-box {
+    margin: 1.5rem 0 0;
+    padding: 1rem 1rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+}
+
+.radar {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.rings path {
+    fill: none;
+    stroke: #f1d5b4;
+    stroke-width: 0.8;
+}
+
+.ring-labels text {
+    fill: var(--muted);
+    font: 5px var(--font-body);
+}
+
+.face-mark line {
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+}
+
+.face-mark circle {
+    fill: var(--accent);
+    stroke: var(--paper);
+    stroke-width: 1.5;
+    transition: cx 0.2s linear, cy 0.2s linear;
+}
+
+.face-mark.is-old circle,
+.face-mark.is-old line {
+    opacity: 0.35;
+}
+
+.robot circle {
+    fill: var(--ink);
+}
+
+.robot path {
+    fill: var(--paper);
+}
+
+.radar-box figcaption {
+    margin-top: 0.4rem;
+    color: var(--muted);
     font-size: 0.9rem;
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+}
+
+.facts div {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.facts dt {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.facts dd {
+    margin: 0.15rem 0 0;
+    font: 700 1.35rem var(--font-display);
+}
+
+/* Live camera: off by default, a warning, then the small image with what was found on it. */
+
+.camera-card {
+    margin-top: 1.5rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.camera-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.camera-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.warning {
+    margin: 0.4rem 0 0;
+    padding: 0.6rem 0.8rem 0.6rem 2.2rem;
+    border-radius: 0.6rem;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 0.92rem;
+    position: relative;
+}
+
+.warning::before {
+    content: "!";
+    position: absolute;
+    left: 0.75rem;
+    top: 0.6rem;
+    display: grid;
+    place-items: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.75rem;
+}
+
+.camera-view {
+    margin: 1rem 0 0;
+}
+
+.camera-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.6rem;
+    overflow: hidden;
+    background: #2a2640;
+}
+
+.camera-frame img,
+.camera-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.camera-frame img {
+    image-rendering: pixelated;
+}
+
+.camera-overlay .roi {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+}
+
+.camera-overlay .face {
+    fill: none;
+    stroke: #3ccf6e;
+    stroke-width: 1.5;
+}
+
+.camera-overlay text {
+    fill: #3ccf6e;
+    font: 600 9px var(--font-body);
+}
+
+.camera-view figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1rem;
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.key::before {
+    content: "";
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.35rem;
+    border: 2px solid;
+    border-radius: 0.15rem;
+    vertical-align: -0.05rem;
+}
+
+.key-square::before {
+    border-color: var(--accent);
+}
+
+.key-face::before {
+    border-color: #3ccf6e;
+}
+
+/* Tuning: one group per chapter, one row per value. */
+
+.chapter {
+    margin: 0 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.chapter summary {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.8rem 1rem;
+    font: 700 1.05rem var(--font-display);
+    cursor: pointer;
+    list-style: none;
+}
+
+.chapter summary::-webkit-details-marker {
+    display: none;
+}
+
+.chapter summary::after {
+    content: "+";
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-weight: 600;
+}
+
+.chapter[open] summary::after {
+    content: "–";
+}
+
+.chapter-number {
+    display: grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.9rem;
+}
+
+.chapter-count {
+    color: var(--muted);
+    font: 400 0.85rem var(--font-body);
+}
+
+.setting {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem 1rem;
+    align-items: center;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--line);
+}
+
+.setting label {
+    font-family: var(--font-code);
+    font-size: 0.9rem;
+}
+
+.setting input {
+    width: 7.5rem;
+    min-height: 2.4rem;
+    padding: 0 0.6rem;
+    border: 1px solid #d9d5e3;
+    border-radius: 0.5rem;
+    font: inherit;
+    text-align: right;
+}
+
+.setting input.changed {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.setting .setting-help {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.buttons {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.75rem;
+    margin-top: 1rem;
+    padding: 0.9rem 0;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+}
+
+.buttons button {
+    min-height: 44px;
+    padding: 0 1.3rem;
+    border: none;
+    border-radius: 999px;
+    font: 600 1rem var(--font-body);
+    cursor: pointer;
+}
+
+.buttons .primary {
+    background: var(--accent);
+    color: #fff;
+}
+
+.buttons .primary:hover {
+    background: var(--accent-ink);
+}
+
+.buttons .quiet {
+    background: transparent;
+    color: var(--accent-ink);
+    box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+@media (max-width: 560px) {
+    .facts {
+        grid-template-columns: 1fr;
+    }
+
+    .setting {
+        grid-template-columns: 1fr;
+    }
 }

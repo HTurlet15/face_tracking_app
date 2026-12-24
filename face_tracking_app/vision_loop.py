@@ -13,6 +13,7 @@ from collections import deque
 from collections.abc import Callable
 from typing import Any
 
+from face_tracking_app.camera_view import CameraView
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FaceTracker, TrackingFacts
 from face_tracking_app.tracking.detect import FaceFinder
@@ -35,6 +36,7 @@ class VisionLoop:
         settings: SettingsStore,
         paused: threading.Event,
         clock: Callable[[], float] = time.monotonic,
+        camera_view: CameraView | None = None,
     ) -> None:
         """Keep what it reads and writes.
 
@@ -47,6 +49,7 @@ class VisionLoop:
             settings: The current tuning.
             paused: Set while the page has the tracking paused.
             clock: Where time is read: time.monotonic, or a test's own clock.
+            camera_view: Where the latest image goes while the page shows the live camera.
         """
         self._camera = camera
         self._face_finder = face_finder
@@ -56,6 +59,7 @@ class VisionLoop:
         self._settings = settings
         self._paused = paused
         self._clock = clock
+        self._camera_view = camera_view
         # When the last few images were judged, for images_per_s.
         self._judged_at: deque[float] = deque(maxlen=20)
         self._was_paused = False
@@ -132,6 +136,8 @@ class VisionLoop:
             square_target_width_px=settings.square_target_width_px,
         )
         self._tracker.update(image_faces, measured_pose.T_world_head)
+        if self._camera_view is not None and self._camera_view.is_on():
+            self._camera_view.keep(image, image_faces)
         self._record_rate(self._clock())
         return True
 
