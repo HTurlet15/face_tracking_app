@@ -1,40 +1,247 @@
 <!doctype html>
-<html>
+<html lang="en">
 
 <head>
 	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width" />
-	<title> Face Tracking App </title>
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Face Tracking App</title>
+	<meta name="description" content="Reachy Mini looks at you and follows your face with its head. Open source, one file per step: take the piece you need." />
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet"
+		href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" />
 	<link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
-	<div class="hero">
-		<div class="hero-content">
-			<div class="app-icon">👀</div>
-			<h1> Face Tracking App </h1>
-			<p class="tagline">Reachy Mini follows your face with its head. Reachy Alive's face tracking, on its own, ready to tune.</p>
-		</div>
-	</div>
-
-	<div class="container">
-		<div class="main-card">
-			<div class="app-preview">
-				<div class="preview-image">
-					<div class="camera-feed">👀</div>
+	<main>
+		<section class="hero">
+			<div class="hero-text">
+				<h1>Face Tracking App</h1>
+				<p class="lead">Reachy Mini looks at you, and follows your face with its head.</p>
+				<p class="badge">Version 0.1, open source</p>
+				<ul class="traits">
+					<li>
+						<strong>Finds you.</strong> After half a second in front of it, it turns
+						to you, looking a little below your eyes.
+					</li>
+					<li>
+						<strong>Follows you, smoothly.</strong> It moves when you move, not when
+						your face only jitters, and its body follows big turns.
+					</li>
+					<li>
+						<strong>Stays on you.</strong> A phone held nearer, with a face on it,
+						doesn't take your place.
+					</li>
+					<li>
+						<strong>Lets go gently.</strong> When you leave, it looks along your path
+						for a moment, then back to the front.
+					</li>
+				</ul>
+				<div class="actions">
+					<a class="button" href="#try-it">Try it on your robot</a>
+					<a class="button button-quiet" href="#pieces">Take a piece for your app</a>
 				</div>
 			</div>
-		</div>
-	</div>
 
-	<div class="footer">
+			<figure class="hero-clip">
+				<div class="clip clip-wide">
+					<video autoplay muted loop playsinline preload="metadata" poster="media/desk-looks-at-me-poster.jpg"
+						aria-label="Reachy Mini on a desk, its head turned to the person sitting there">
+						<source src="media/desk-looks-at-me.mp4" type="video/mp4" />
+					</video>
+				</div>
+			</figure>
+		</section>
+
+		<section class="sees" aria-labelledby="sees-title">
+			<h2 id="sees-title">What it does</h2>
+			<div class="media-pair">
+				<figure>
+					<div class="frame">
+						<img src="media/desk.jpg" width="1600" height="900" loading="lazy"
+							alt="Reachy Mini on a desk next to a lamp and a plant, its head turned to the person sitting there" />
+					</div>
+					<figcaption>
+						<strong>It turns to you.</strong> Half a second after you sit down, its head
+						is on you, a little below your eyes.
+					</figcaption>
+				</figure>
+				<figure>
+					<div class="frame frame-tall">
+						<video autoplay muted loop playsinline preload="metadata" poster="media/reachy-alive-follows-poster.jpg"
+							aria-label="Reachy Mini turning its head to follow a person">
+							<source src="media/reachy-alive-follows.mp4" type="video/mp4" />
+						</video>
+					</div>
+					<figcaption>
+						<strong>It follows you.</strong> The same tracking, inside Reachy Alive.
+					</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section class="see" aria-labelledby="see-title">
+			<h2 id="see-title">What you'll see</h2>
+			<ol class="moments">
+				<li>You sit in front of the robot: half a second later, it turns its head to you.</li>
+				<li>You move: the head follows. A tiny move of yours doesn't make it twitch.</li>
+				<li>You stand far to the side: its body turns too, more slowly than its head.</li>
+				<li>Someone holds a face nearer, on a phone: it stays on you.</li>
+				<li>You leave: it looks along your path, then, after a second, back to the front.</li>
+			</ol>
+			<p class="note">
+				Its page, next to Reachy Mini Control, shows what it sees live, has a pause
+				switch, and lets you tune every value while it runs.
+			</p>
+		</section>
+
+		<section id="how" class="how" aria-labelledby="how-title">
+			<div class="how-intro">
+				<div>
+					<h2 id="how-title">How it works, in six chapters</h2>
+					<p class="lead-small">
+						Each image goes through six steps, in this order. Each step is one short file
+						you can read, or take on its own. The full story, with what was tried and
+						measured, is in the article
+						<a href="https://hugoturlet.com/blog/" target="_blank" rel="noopener">How I taught Reachy Mini to follow my face</a>.
+					</p>
+				</div>
+				<figure class="search-demo">
+					<div class="camera">
+						<img src="media/yunet-result.jpg" width="1600" height="900" loading="lazy"
+							alt="The robot's camera image: a face found, with its box, eyes, nose and score, and the small square searched around it" />
+						<div class="square"><span>3 · Search</span></div>
+					</div>
+					<figcaption>
+						What the robot sees. The <span class="swatch-square">small square</span>, 2.5
+						face widths wide, is all it searches in the next image (3 · Search); inside, the face
+						model finds the box, the eyes and the nose (1 · Detect).
+					</figcaption>
+				</figure>
+			</div>
+			<ol class="chapters">
+				<li>
+					<span class="chapter-number">3</span>
+					<h3>Search</h3>
+					<p>Look faster by looking at less: only a small square around where the face was.</p>
+					<a class="file" href="https://github.com/HTurlet15/face_tracking_app/blob/main/face_tracking_app/tracking/search.py" target="_blank" rel="noopener">search.py</a>
+				</li>
+				<li>
+					<span class="chapter-number">1</span>
+					<h3>Detect</h3>
+					<p>Find the faces there, with YuNet, the face model in Pollen's SDK.</p>
+					<a class="file" href="https://github.com/HTurlet15/face_tracking_app/blob/main/face_tracking_app/tracking/detect.py" target="_blank" rel="noopener">detect.py</a>
+				</li>
+				<li>
+					<span class="chapter-number">2</span>
+					<h3>Place</h3>
+					<p>From a pixel to a place in the room, with where the head really was.</p>
+					<a class="file" href="https://github.com/HTurlet15/face_tracking_app/blob/main/face_tracking_app/tracking/place.py" target="_blank" rel="noopener">place.py</a>
+				</li>
+				<li>
+					<span class="chapter-number">4</span>
+					<h3>Associate</h3>
+					<p>Which face is mine? Harder to get in than to stay in, and in the same place.</p>
+					<a class="file" href="https://github.com/HTurlet15/face_tracking_app/blob/main/face_tracking_app/tracking/associate.py" target="_blank" rel="noopener">associate.py</a>
+				</li>
+				<li>
+					<span class="chapter-number">5</span>
+					<h3>Predict and correct</h3>
+					<p>An alpha-beta filter: where the face should be, where it is, halfway between.</p>
+					<a class="file" href="https://github.com/HTurlet15/face_tracking_app/blob/main/face_tracking_app/tracking/predict_correct.py" target="_blank" rel="noopener">predict_correct.py</a>
+				</li>
+				<li>
+					<span class="chapter-number">6</span>
+					<h3>Move</h3>
+					<p>Turn the head smoothly, a little below the face, and coast when it leaves.</p>
+					<a class="file" href="https://github.com/HTurlet15/face_tracking_app/blob/main/face_tracking_app/tracking/move.py" target="_blank" rel="noopener">move.py</a>
+				</li>
+			</ol>
+		</section>
+
+		<section id="try-it" class="try" aria-labelledby="try-title">
+			<h2 id="try-title">Try it on your robot</h2>
+			<p class="lead-small">
+				It isn't in the Reachy Mini app store yet: for now, you install it from its code.
+				The getting started guide walks you through it, on a Wireless or a Lite.
+			</p>
+			<ol class="steps">
+				<li>
+					<h3>Update your robot</h3>
+					<p>Its software needs version 1.16 or newer, and internet once, to download the face model.</p>
+				</li>
+				<li>
+					<h3>Install the app</h3>
+					<p>
+						Follow the
+						<a href="https://github.com/HTurlet15/face_tracking_app/blob/main/docs/GETTING_STARTED.md" target="_blank" rel="noopener">getting started guide</a>:
+						copy the app onto the robot, install it, and start it.
+					</p>
+				</li>
+				<li>
+					<h3>Sit in front of it</h3>
+					<p>Half a metre to two metres away, in normal light. Open its page to watch what it sees and tune it.</p>
+				</li>
+			</ol>
+		</section>
+
+		<section id="pieces" class="pieces" aria-labelledby="pieces-title">
+			<h2 id="pieces-title">Take a piece for your own app</h2>
+			<p class="lead-small">
+				Every step lives in <code>tracking/</code>, one file each. No thread, none of the
+				app's settings: you give it plain values, it gives you a result. Copy the one you need.
+			</p>
+			<div class="piece-grid">
+				<div class="piece">
+					<h3>Smooth any position</h3>
+					<p>The alpha-beta filter needs numpy only.</p>
+					<pre><code>from face_tracking_app.tracking.predict_correct import AlphaBetaFilter
+
+face_filter = AlphaBetaFilter(alpha=0.5, beta=0.4)
+track = face_filter.update((1.0, 0.2, 0.0), perceived_at=0.0)
+track = face_filter.update((1.0, 0.25, 0.0), perceived_at=0.2)
+print(track.position_world_m, track.velocity_world_m_s)</code></pre>
+				</div>
+				<div class="piece">
+					<h3>What each file needs</h3>
+					<ul class="needs">
+						<li><code>predict_correct.py</code> numpy only</li>
+						<li><code>detect.py</code> numpy and a face finder</li>
+						<li><code>place.py</code> numpy and the SDK</li>
+						<li><code>associate.py</code> <code>place.py</code></li>
+						<li><code>search.py</code> <code>detect.py</code>, <code>place.py</code></li>
+						<li><code>move.py</code> <code>place.py</code>, the SDK</li>
+					</ul>
+				</div>
+			</div>
+			<p>
+				Everything is tested without a robot, and against the simulator.
+				<a href="https://github.com/HTurlet15/face_tracking_app#develop-it" target="_blank" rel="noopener">See how to run the tests</a>.
+			</p>
+		</section>
+
+		<section class="origin" aria-labelledby="origin-title">
+			<h2 id="origin-title">Where it comes from</h2>
+			<p>
+				This face tracking was first written for
+				<a href="https://huggingface.co/spaces/HTurlet15/reachy_alive" target="_blank" rel="noopener">Reachy Alive</a>,
+				an app that makes the robot feel alive: it breathes, yawns, and notices you.
+				Here it is on its own, like a Lego brick: to use it, to learn from it, and to
+				try a better idea on one step and compare.
+			</p>
+		</section>
+	</main>
+
+	<footer class="footer">
 		<p>
-			🤖 Face Tracking App •
-			<a href="https://github.com/pollen-robotics" target="_blank">Pollen Robotics</a> •
-			<a href="https://huggingface.co/spaces/pollen-robotics/reachy-mini-landing-page#apps" target="_blank">Browse More
-				Apps</a>
+			<a href="https://github.com/HTurlet15/face_tracking_app" target="_blank" rel="noopener">Source on GitHub</a>
+			<a href="https://huggingface.co/spaces/HTurlet15/reachy_alive" target="_blank" rel="noopener">Reachy Alive</a>
+			<a href="https://huggingface.co/spaces/pollen-robotics/reachy-mini-landing-page#apps" target="_blank" rel="noopener">More Reachy Mini apps</a>
+			<a href="https://github.com/pollen-robotics" target="_blank" rel="noopener">Pollen Robotics</a>
 		</p>
-	</div>
+	</footer>
+
 </body>
 
 </html>
