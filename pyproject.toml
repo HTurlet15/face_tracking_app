@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "face_tracking_app"
-version = "0.1.0"
+version = "0.1.1"
 description = "Reachy Mini follows a face with its head: Reachy Alive's face tracking, on its own."
 readme = "README.md"
 license = { text = "Apache-2.0" }
