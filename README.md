@@ -226,6 +226,28 @@ simulator, with a simulated person, and checks the simulated head turns to
 them. Start the simulator first (`reachy-mini-daemon --sim --headless
 --no-media`); without it, that test is skipped.
 
+### Try it without a robot
+
+The simulator has no one in front of its camera, so `demo.py` adds a
+simulated person who walks from side to side. Everything else is the real
+app, page included.
+
+1. Start the simulator, in a first terminal (on macOS, Pollen's guide uses
+   `mjpython -m reachy_mini.daemon.app.main --sim --no-media` instead):
+
+   ```bash
+   uv run reachy-mini-daemon --sim --no-media
+   ```
+
+2. Once it says the daemon started, start the demo in a second terminal:
+
+   ```bash
+   uv run python -m face_tracking_app.demo
+   ```
+
+3. Open `http://localhost:8042`: the page shows the person followed, and the
+   simulator's 3D window shows the head following them.
+
 ## Good to know
 
 - **The robot also has its own face tracking**, run by its daemon
