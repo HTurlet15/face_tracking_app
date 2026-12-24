@@ -19,7 +19,6 @@ from face_tracking_app.tracking.place import (
     camera_to_image,
     world_to_camera,
 )
-from face_tracking_app.vision import FaceSearch
 from face_tracking_app.vision_loop import VisionLoop
 from tests.conftest import FakeCamera, FakeRobot, found_face
 
@@ -60,7 +59,7 @@ def test_the_head_turns_to_a_face_follows_it_and_comes_back_once_it_left(setting
     clock = {"now": 100.0}
     vision = VisionLoop(
         camera,
-        FaceSearch(finder),
+        finder,
         presence,
         facts,
         poses,
@@ -114,7 +113,7 @@ def test_a_pause_forgets_even_a_face_not_yet_confirmed(settings):
     paused = threading.Event()
     vision = VisionLoop(
         camera,
-        FaceSearch(finder),
+        finder,
         presence,
         facts,
         poses,

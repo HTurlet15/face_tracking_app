@@ -12,7 +12,8 @@ from face_tracking_app.tracker import (
     TrackingFacts,
     nose_world_m,
 )
-from face_tracking_app.vision import FacesInImage, ImageBox
+from face_tracking_app.tracking.detect import ImageBox
+from face_tracking_app.tracking.search import FacesInImage
 from tests.conftest import CAMERA, face_at
 
 FRAME_PERIOD_S = 0.2

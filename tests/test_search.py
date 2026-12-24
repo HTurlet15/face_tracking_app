@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
 
+from face_tracking_app.tracking import search as search_module
+from face_tracking_app.tracking.detect import ImageBox
 from face_tracking_app.tracking.place import camera_to_world, image_to_camera
-from face_tracking_app.vision import FaceSearch, ImageBox
 from tests.conftest import FakeCamera, ScriptedFinder, found_face
 
 IMAGE = FakeCamera().get_frame()  # 1280 x 720: the small image is 320 x 180, one pixel in 4
@@ -11,8 +12,19 @@ STRAIGHT_AHEAD = np.eye(4)
 
 
 def search(finder, settings, tracked_face_world_m=None):
-    return FaceSearch(finder).faces_in(
-        IMAGE, K, 1.0, tracked_face_world_m, STRAIGHT_AHEAD, settings.get()
+    tuning = settings.get()
+    return search_module.find_faces(
+        IMAGE,
+        K,
+        finder,
+        1.0,
+        tracked_face_world_m,
+        STRAIGHT_AHEAD,
+        small_image_width_px=tuning.small_image_width_px,
+        min_face_score=tuning.min_face_score,
+        square_face_widths=tuning.square_face_widths,
+        min_square_px=tuning.min_square_px,
+        square_target_width_px=tuning.square_target_width_px,
     )
 
 
@@ -105,13 +117,13 @@ def test_a_face_found_in_the_crop_lands_where_the_whole_image_puts_it(settings, 
     nose_px, face_width_px = (200.0, 60.0), 27.3
     face_world_m = camera_to_world(image_to_camera(*nose_px, 1.0, 320, 180, 140.0), STRAIGHT_AHEAD)
     roi_holder = {}
-    original_search = FaceSearch._search
+    original_search = search_module.search_square
 
-    def remember_roi(face_camera_m, camera, settings_):
-        roi_holder["roi"] = original_search(face_camera_m, camera, settings_)
+    def remember_roi(*args):
+        roi_holder["roi"] = original_search(*args)
         return roi_holder["roi"]
 
-    monkeypatch.setattr(FaceSearch, "_search", staticmethod(remember_roi))
+    monkeypatch.setattr(search_module, "search_square", remember_roi)
     finder = GeometricFinder(nose_px, face_width_px, roi_holder)
 
     whole = search(finder, settings).faces[0]

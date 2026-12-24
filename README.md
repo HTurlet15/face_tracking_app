@@ -76,7 +76,7 @@ moment it was taken.
 flowchart LR
     camera(["Robot camera"]) -->|image| vision_loop
     subgraph vision_thread ["Vision thread: 5 to 10 images a second"]
-        vision_loop["vision_loop.py"] --> vision["vision.py<br/>3 · Search<br/>1 · Detect"]
+        vision_loop["vision_loop.py"] --> vision["tracking/search.py<br/>tracking/detect.py<br/>3 · Search<br/>1 · Detect"]
         vision --> tracker["tracker.py<br/>2 · Place<br/>4 · Associate<br/>5 · Predict and correct"]
     end
     tracker -->|writes| facts[("TrackingFacts<br/>the face followed")]
@@ -97,7 +97,7 @@ turn the head toward a direction.
 
 ### 1. Detect: find the face
 
-`vision.py` asks YuNet, the face model in Pollen's SDK, where the faces are.
+`tracking/detect.py` asks YuNet, the face model in Pollen's SDK, where the faces are.
 It answers with a box, the eyes, the nose, and a score from 0 to 1 (how sure
 it is). To be fast, it searches a **small image** (320 x 180 pixels: one
 pixel in 4 of the camera's 1280 x 720), 5 times a second.
@@ -112,14 +112,14 @@ the pose sent: trust what is measured, not what was asked.
 
 ### 3. Search: look faster by looking at less
 
-Once a face is followed, `vision.py` only searches a **small square** around
+Once a face is followed, `tracking/search.py` only searches a **small square** around
 where it was last seen, 2.5 face widths wide, about 9 times a second. The
 square is cut from the *full* image, so it is sharper than the small image.
 If the square has no face, the whole small image is searched (plan B).
 
-In the code, `ImageBox.centered_square()` decides where the square is (it only
-draws a rectangle), and `ImageBox.crop_from()` copies its pixels from the full
-image. The top of `vision.py` explains this with numbers.
+In the code, `search_square()` decides where the square is (it only draws a
+rectangle), and `crop()` copies its pixels from the full image. The top of
+`tracking/search.py` explains this with numbers.
 
 ### 4. Associate: which face is mine?
 

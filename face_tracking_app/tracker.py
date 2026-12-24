@@ -1,7 +1,7 @@
 """The tracker: one face followed from image to image, and when it is present or lost.
 
 It uses or holds three chapters of the face tracking article (1. Detect and
-3. Search are in vision.py, 6. Move in aim.py and motion.py):
+3. Search are in tracking/, 6. Move in aim.py and motion.py):
 
 - **2. Place:** each nose goes to the room with the head pose *measured*
   when the image was taken (tracking/place.py, face_position_m).
@@ -12,7 +12,7 @@ It uses or holds three chapters of the face tracking article (1. Detect and
 - **5. Predict and correct:** the alpha-beta filter predicts where the face
   should be from its speed, compares, and corrects (FaceFilter.update).
 
-One image gives a detection (FaceDetection, in vision.py); several images
+One image gives a detection (FaceDetection, in tracking/detect.py); several images
 give a track (FaceTrack, here): where the face is, and how fast it moves.
 
 Then FacePresence decides, despite the face finder's flickers, when a face
@@ -29,8 +29,9 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from face_tracking_app.settings import SettingsStore
+from face_tracking_app.tracking.detect import FaceDetection
 from face_tracking_app.tracking.place import angle_between_rad, face_position_m
-from face_tracking_app.vision import FaceDetection, FacesInImage
+from face_tracking_app.tracking.search import FacesInImage
 
 logger = logging.getLogger(__name__)
 

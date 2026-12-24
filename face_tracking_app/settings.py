@@ -21,7 +21,7 @@ class TrackingSettings:
 
     # The settings follow the face tracking article's six chapters.
 
-    # --- 1. Detect: find the face (vision.py) ---
+    # --- 1. Detect: find the face (tracking/detect.py) ---
     # Wide enough to find a face up to about 2.5 m; each doubling costs about
     # twice the time to find faces.
     small_image_width_px: int = 320
@@ -39,7 +39,7 @@ class TrackingSettings:
     # reliable. Measured on the robot.
     max_face_distance_m: float = 2.0
 
-    # --- 3. Search: look faster by looking at less (vision.py) ---
+    # --- 3. Search: look faster by looking at less (tracking/search.py) ---
     # Following a face: only a small square around it, asked 15 times a
     # second. About 9 images a second on the robot, for the same CPU (21 ms
     # a square against 40 ms the whole small image).

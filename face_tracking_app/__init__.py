@@ -5,8 +5,9 @@ v1.4.0), taken out on its own so it can be reused and tuned without the rest.
 
 How one image becomes a head move, file by file, with the chapters of the
 face tracking article (hugoturlet.com/blog):
-- vision.py: 3. Search (a small square around the face, or the whole image)
-  and 1. Detect (find the faces with YuNet);
+- tracking/search.py: 3. Search (a small square around the face, or the whole
+  image), and find_faces, which runs Search then Detect on one image;
+- tracking/detect.py: 1. Detect (find the faces with YuNet);
 - tracker.py: 2. Place (each face in the room, with tracking/place.py), 4. Associate (which face is
   mine?) and 5. Predict and correct (the alpha-beta filter);
 - aim.py: 6. Move, where to look: a little below the face, coasting along its

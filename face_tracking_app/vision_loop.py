@@ -15,8 +15,9 @@ from typing import Any
 
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FacePresence, TrackingFacts
+from face_tracking_app.tracking.detect import FaceFinder
 from face_tracking_app.tracking.place import PoseHistory
-from face_tracking_app.vision import FaceSearch
+from face_tracking_app.tracking.search import find_faces
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,7 @@ class VisionLoop:
     def __init__(
         self,
         camera: Any,
-        face_search: FaceSearch,
+        face_finder: FaceFinder,
         presence: FacePresence,
         facts: TrackingFacts,
         poses: PoseHistory,
@@ -39,7 +40,7 @@ class VisionLoop:
 
         Args:
             camera: The robot's media (reachy_mini.media): get_frame() and camera.K.
-            face_search: Finds the faces in one image.
+            face_finder: Finds the faces in one image (the SDK's YuNet model).
             presence: Tracks the face, and decides when it appears and leaves.
             facts: Where presence writes; read here to know where to crop.
             poses: The head poses measured by the control loop.
@@ -48,7 +49,7 @@ class VisionLoop:
             clock: Where time is read: time.monotonic, or a test's own clock.
         """
         self._camera = camera
-        self._face_search = face_search
+        self._face_finder = face_finder
         self._presence = presence
         self._facts = facts
         self._poses = poses
@@ -119,13 +120,18 @@ class VisionLoop:
         tracked_face_world_m = (
             tracking.last_face_track.position_world_m if tracking.is_face_in_view else None
         )
-        image_faces = self._face_search.faces_in(
+        image_faces = find_faces(
             image,
             camera_matrix,
+            self._face_finder,
             taken_at,
             tracked_face_world_m,
             None if pose_at_image is None else pose_at_image.T_world_head,
-            settings,
+            small_image_width_px=settings.small_image_width_px,
+            min_face_score=settings.min_face_score,
+            square_face_widths=settings.square_face_widths,
+            min_square_px=settings.min_square_px,
+            square_target_width_px=settings.square_target_width_px,
         )
         self._presence.update(image_faces, measured_pose.T_world_head)
         self._record_rate(self._clock())

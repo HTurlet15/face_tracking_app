@@ -19,8 +19,8 @@ from face_tracking_app.control_loop import ControlLoop
 from face_tracking_app.motion import Motion
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FacePresence, TrackingFacts
+from face_tracking_app.tracking.detect import FaceFinder
 from face_tracking_app.tracking.place import PoseHistory
-from face_tracking_app.vision import FaceFinder, FaceSearch
 from face_tracking_app.vision_loop import VisionLoop
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ class FaceTrackingApp(ReachyMiniApp):
         presence = FacePresence(facts, settings)
         vision_loop = VisionLoop(
             camera=self._camera(reachy_mini),
-            face_search=FaceSearch(self._face_finder(settings)),
+            face_finder=self._face_finder(settings),
             presence=presence,
             facts=facts,
             poses=poses,

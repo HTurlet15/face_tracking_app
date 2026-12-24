@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 
 from face_tracking_app.settings import SettingsStore
+from face_tracking_app.tracking.detect import FaceDetection, ImageBox, SmallImage
 from face_tracking_app.tracking.place import AVERAGE_FACE_WIDTH_M
-from face_tracking_app.vision import FaceDetection, ImageBox, SmallImage
 
 # The small image, as on the robot: 320 px wide.
 CAMERA = SmallImage(width_px=320, height_px=180, focal_px=140.0)
