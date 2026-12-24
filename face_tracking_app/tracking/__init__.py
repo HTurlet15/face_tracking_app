@@ -8,4 +8,6 @@ your own app.
 - place.py: 2. Place, from a pixel to a place in the room.
 - search.py: 3. Search, look faster by looking at less; find_faces runs
   Search then Detect on one image.
+- associate.py: 4. Associate, which face is mine, and is it there or gone?
+- predict_correct.py: 5. Predict and correct, the alpha-beta filter.
 """

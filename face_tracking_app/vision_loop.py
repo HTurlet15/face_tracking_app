@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from face_tracking_app.settings import SettingsStore
-from face_tracking_app.tracker import FacePresence, TrackingFacts
+from face_tracking_app.tracker import FaceTracker, TrackingFacts
 from face_tracking_app.tracking.detect import FaceFinder
 from face_tracking_app.tracking.place import PoseHistory
 from face_tracking_app.tracking.search import find_faces
@@ -29,7 +29,7 @@ class VisionLoop:
         self,
         camera: Any,
         face_finder: FaceFinder,
-        presence: FacePresence,
+        tracker: FaceTracker,
         facts: TrackingFacts,
         poses: PoseHistory,
         settings: SettingsStore,
@@ -41,8 +41,8 @@ class VisionLoop:
         Args:
             camera: The robot's media (reachy_mini.media): get_frame() and camera.K.
             face_finder: Finds the faces in one image (the SDK's YuNet model).
-            presence: Tracks the face, and decides when it appears and leaves.
-            facts: Where presence writes; read here to know where to crop.
+            tracker: Tracks the face, and decides when it appears and leaves.
+            facts: Where the tracker writes; read here to know where to crop.
             poses: The head poses measured by the control loop.
             settings: The current tuning.
             paused: Set while the page has the tracking paused.
@@ -50,7 +50,7 @@ class VisionLoop:
         """
         self._camera = camera
         self._face_finder = face_finder
-        self._presence = presence
+        self._tracker = tracker
         self._facts = facts
         self._poses = poses
         self._settings = settings
@@ -84,9 +84,7 @@ class VisionLoop:
                 self._failures_in_a_row += 1
             settings = self._settings.get()
             period_s = (
-                settings.tracking_period_s
-                if self._presence.is_in_view
-                else settings.search_period_s
+                settings.tracking_period_s if self._tracker.is_in_view else settings.search_period_s
             )
             stop_event.wait(max(0.0, period_s - (time.monotonic() - started_at)))
 
@@ -95,7 +93,7 @@ class VisionLoop:
         if self._was_paused:
             return
         self._was_paused = True
-        self._presence.forget()
+        self._tracker.forget()
         self._judged_at.clear()
         self._facts.write(images_per_s=0.0)
 
@@ -133,7 +131,7 @@ class VisionLoop:
             min_square_px=settings.min_square_px,
             square_target_width_px=settings.square_target_width_px,
         )
-        self._presence.update(image_faces, measured_pose.T_world_head)
+        self._tracker.update(image_faces, measured_pose.T_world_head)
         self._record_rate(self._clock())
         return True
 

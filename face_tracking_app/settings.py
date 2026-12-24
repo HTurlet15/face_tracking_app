@@ -52,7 +52,7 @@ class TrackingSettings:
     # enough detail, still fast.
     square_target_width_px: int = 112
 
-    # --- 4. Associate: which face is mine? (tracker.py) ---
+    # --- 4. Associate: which face is mine? (tracking/associate.py) ---
     # Two thresholds: harder to get in than to stay in. A new face must be
     # clear; a face already followed is kept even half hidden or turned away,
     # where its score drops. Tuned on the robot.
@@ -66,7 +66,7 @@ class TrackingSettings:
     # Long enough to bridge the images where a far face is missed.
     face_lost_after_s: float = 1.0
 
-    # --- 5. Predict and correct: the alpha-beta filter (tracker.py) ---
+    # --- 5. Predict and correct: the alpha-beta filter (tracking/predict_correct.py) ---
     # alpha for the position, beta for the speed (standard names). Chosen by
     # simulation, then checked on the robot.
     alpha: float = 0.5

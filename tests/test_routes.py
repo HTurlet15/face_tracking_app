@@ -5,7 +5,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from face_tracking_app.main import add_routes
-from face_tracking_app.tracker import FaceTrack, TrackingFacts
+from face_tracking_app.tracker import TrackingFacts
+from face_tracking_app.tracking.predict_correct import FaceTrack
 
 
 @pytest.fixture

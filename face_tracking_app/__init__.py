@@ -8,8 +8,10 @@ face tracking article (hugoturlet.com/blog):
 - tracking/search.py: 3. Search (a small square around the face, or the whole
   image), and find_faces, which runs Search then Detect on one image;
 - tracking/detect.py: 1. Detect (find the faces with YuNet);
-- tracker.py: 2. Place (each face in the room, with tracking/place.py), 4. Associate (which face is
-  mine?) and 5. Predict and correct (the alpha-beta filter);
+- tracking/associate.py: 4. Associate (which face is mine, and is it there?);
+- tracking/predict_correct.py: 5. Predict and correct (the alpha-beta filter);
+- tracker.py: chains 2. Place, 4. Associate and 5. Predict and correct for
+  each image, and writes what it knows for the control loop;
 - aim.py: 6. Move, where to look: a little below the face, coasting along its
   path when it leaves the image, back to the front once it is lost;
 - motion.py: 6. Move, the turn itself: smooth, and the body after the head

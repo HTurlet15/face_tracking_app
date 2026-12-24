@@ -104,7 +104,7 @@ pixel in 4 of the camera's 1280 x 720), 5 times a second.
 
 ### 2. Place: from a pixel to a place in the room
 
-`tracker.py` turns each face into a place in the room: a **direction** from
+`tracking/place.py` turns each face into a place in the room: a **direction** from
 the nose, and a **distance** from the width of the face. The camera is in
 the head, and the head moves, so each image is placed with the head pose
 **measured** when it was taken (`tracking/place.py` keeps the last 3 seconds), never
@@ -123,7 +123,7 @@ rectangle), and `crop()` copies its pixels from the full image. The top of
 
 ### 4. Associate: which face is mine?
 
-`tracker.py` keeps one face, with two rules:
+`tracking/associate.py` keeps one face, with two rules:
 
 - **Harder to get in than to stay in:** a new face needs a score of 0.6
   (`enter_score`); once followed, 0.35 is enough (`stay_score`).
@@ -139,7 +139,8 @@ An **alpha-beta filter** calms the noise. For each image, it predicts where
 the face should be from its speed, compares with where it is seen, and
 corrects: halfway toward what it sees (`alpha` = 0.5), and the speed a little
 (`beta` = 0.4). A jump bigger than 0.3 m is ignored once. One image gives a
-*detection*; several give a *track*: a position and a speed.
+*detection*; several give a *track*: a position and a speed. It is all in
+`tracking/predict_correct.py`.
 
 ### 6. Move: turn the head
 

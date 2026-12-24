@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 
 from face_tracking_app.aim import FaceFollower, HeadAim
-from face_tracking_app.tracker import FaceTrack, TrackingSnapshot
+from face_tracking_app.tracker import TrackingSnapshot
+from face_tracking_app.tracking.predict_correct import FaceTrack
 
 
 def track_at(yaw_deg: float, at: float = 0.0, speed_left_m_s: float = 0.0, z_m: float = 0.0):

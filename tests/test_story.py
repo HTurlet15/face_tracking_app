@@ -12,7 +12,7 @@ import pytest
 from face_tracking_app.aim import FaceFollower
 from face_tracking_app.control_loop import ControlLoop
 from face_tracking_app.motion import Motion
-from face_tracking_app.tracker import FacePresence, TrackingFacts
+from face_tracking_app.tracker import FaceTracker, TrackingFacts
 from face_tracking_app.tracking.place import (
     AVERAGE_FACE_WIDTH_M,
     PoseHistory,
@@ -55,12 +55,12 @@ def test_the_head_turns_to_a_face_follows_it_and_comes_back_once_it_left(setting
     robot, camera = FakeRobot(), FakeCamera()
     finder = PersonFinder(robot, camera)
     facts, poses = TrackingFacts(), PoseHistory()
-    presence = FacePresence(facts, settings)
+    tracker = FaceTracker(facts, settings)
     clock = {"now": 100.0}
     vision = VisionLoop(
         camera,
         finder,
-        presence,
+        tracker,
         facts,
         poses,
         settings,
@@ -108,13 +108,13 @@ def test_a_pause_forgets_even_a_face_not_yet_confirmed(settings):
     robot, camera = FakeRobot(), FakeCamera()
     finder = PersonFinder(robot, camera)
     facts, poses = TrackingFacts(), PoseHistory()
-    presence = FacePresence(facts, settings)
+    tracker = FaceTracker(facts, settings)
     clock = {"now": 100.0}
     paused = threading.Event()
     vision = VisionLoop(
         camera,
         finder,
-        presence,
+        tracker,
         facts,
         poses,
         settings,
