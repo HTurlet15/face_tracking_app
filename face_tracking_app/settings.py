@@ -75,7 +75,7 @@ class TrackingSettings:
     # one is a glitch, ignored once.
     max_jump_m: float = 0.3
 
-    # --- 6. Move: turn the head (aim.py, motion.py) ---
+    # --- 6. Move: turn the head (tracking/move.py) ---
     turn_duration_s: float = 1.0
     # Not straight into the eyes. On the robot, 5° looked too high, 10° right.
     look_below_face_deg: float = 10.0

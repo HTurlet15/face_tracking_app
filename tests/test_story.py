@@ -9,9 +9,7 @@ import threading
 import numpy as np
 import pytest
 
-from face_tracking_app.aim import FaceFollower
 from face_tracking_app.control_loop import ControlLoop
-from face_tracking_app.motion import Motion
 from face_tracking_app.tracker import FaceTracker, TrackingFacts
 from face_tracking_app.tracking.place import (
     AVERAGE_FACE_WIDTH_M,
@@ -67,7 +65,7 @@ def test_the_head_turns_to_a_face_follows_it_and_comes_back_once_it_left(setting
         paused=threading.Event(),
         clock=lambda: clock["now"],
     )
-    control = ControlLoop(FaceFollower(settings), Motion(settings), facts, poses)
+    control = ControlLoop(settings, facts, poses)
 
     def run_for(seconds: float) -> None:
         """50 ticks a second, one image every 10 ticks, on the test's own clock."""
@@ -92,7 +90,7 @@ def test_the_head_turns_to_a_face_follows_it_and_comes_back_once_it_left(setting
 def test_the_control_loop_wakes_the_robot_and_puts_it_to_sleep(settings):
     robot = FakeRobot()
     facts, poses = TrackingFacts(), PoseHistory()
-    control = ControlLoop(FaceFollower(settings), Motion(settings), facts, poses)
+    control = ControlLoop(settings, facts, poses)
     stop, ready = threading.Event(), threading.Event()
     thread = threading.Thread(target=control.run, args=(robot, stop, ready))
     thread.start()
@@ -140,7 +138,7 @@ def test_the_robot_goes_to_sleep_even_if_a_tick_fails(settings):
             raise RuntimeError("motor read failed")
 
     robot = BrokenRobot()
-    control = ControlLoop(FaceFollower(settings), Motion(settings), TrackingFacts(), PoseHistory())
+    control = ControlLoop(settings, TrackingFacts(), PoseHistory())
     control.SETTLE_AFTER_WAKE_UP_S = 0.0
     with pytest.raises(RuntimeError):
         control.run(robot, threading.Event(), threading.Event())

@@ -14,9 +14,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 from reachy_mini import ReachyMini, ReachyMiniApp
 
-from face_tracking_app.aim import FaceFollower
 from face_tracking_app.control_loop import ControlLoop
-from face_tracking_app.motion import Motion
 from face_tracking_app.settings import SettingsStore
 from face_tracking_app.tracker import FaceTracker, TrackingFacts
 from face_tracking_app.tracking.detect import FaceFinder
@@ -56,7 +54,7 @@ class FaceTrackingApp(ReachyMiniApp):
             settings=settings,
             paused=paused,
         )
-        control_loop = ControlLoop(FaceFollower(settings), Motion(settings), facts, poses)
+        control_loop = ControlLoop(settings, facts, poses)
 
         if self.settings_app is not None:
             add_routes(self.settings_app, settings, facts, paused)

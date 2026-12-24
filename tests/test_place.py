@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from face_tracking_app.frames import yaw_rotation
+from face_tracking_app.tracking.move import yaw_rotation
 from face_tracking_app.tracking.place import (
     AVERAGE_FACE_WIDTH_M,
     PoseHistory,

@@ -10,4 +10,5 @@ your own app.
   Search then Detect on one image.
 - associate.py: 4. Associate, which face is mine, and is it there or gone?
 - predict_correct.py: 5. Predict and correct, the alpha-beta filter.
+- move.py: 6. Move, where to look and the smooth turn of the head and body.
 """
